@@ -117,6 +117,11 @@ const ANIMACOES = `
   html[data-tema="escuro"] .bg-stone-100, html[data-tema="escuro"] .bg-stone-100\\/95 { background-color: #121016 !important; }
   html[data-tema="escuro"] .bg-stone-200 { background-color: #2a2631 !important; }
   html[data-tema="escuro"] .text-stone-900 { color: #ece8f1 !important; }
+  /* Textos na cor da loja (ex.: roxo escuro) ficam BRANCOS no modo escuro para dar para ler.
+     Só vale para texto sem fundo próprio (botões coloridos continuam iguais).
+     Para manter a cor original, use a classe "manter-cor" (ou "painel-claro" numa caixa de fundo claro). */
+  html[data-tema="escuro"] [style*="color:"]:not([style*="background"]):not(.manter-cor):not(.painel-claro *) { color: #fbf8ff !important; }
+  html[data-tema="escuro"] [style*="border-color:"]:not(.manter-cor):not(.painel-claro *) { border-color: rgb(255 255 255 / 0.22) !important; }
   html[data-tema="escuro"] .border, html[data-tema="escuro"] .border-b, html[data-tema="escuro"] .border-t { border-color: rgb(255 255 255 / 0.12); }
   html[data-tema="escuro"] input, html[data-tema="escuro"] textarea, html[data-tema="escuro"] select { background-color: #1e1b24; color: #ece8f1; }
   html[data-tema="escuro"] .brilho-esqueleto { background: rgb(255 255 255 / 0.08); }

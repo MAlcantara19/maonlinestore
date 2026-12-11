@@ -47,7 +47,7 @@ export default function AtalhoMontador({ slug, cor, jeito, aoClicar }: { slug: s
         <b className="block text-lg leading-tight" style={{ fontFamily: "'Baloo 2', 'Comic Sans MS', sans-serif" }}>{info.titulo}</b>
         <span className="block text-sm opacity-95">{info.subtitulo || "Escolha a peça, os acessórios e as cores!"}</span>
       </span>
-      <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-sm font-bold" style={{ color: cor }}>Montar →</span>
+      <span className="manter-cor shrink-0 rounded-full px-3 py-1.5 text-sm font-bold" style={{ background: "#fff", color: cor }}>Montar →</span>
     </Link>
   );
 }

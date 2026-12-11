@@ -1,0 +1,12 @@
+att 39 ma online store - textos claros no modo escuro
+=====================================================================
+NÃO PRECISA RODAR SQL.
+
+O QUE MUDA
+  🌙 No modo escuro, os textos que usavam a cor da loja (roxo escuro) ficavam
+     quase invisíveis no fundo escuro: título "Primeira vez aqui?", filtros
+     "Até R$ 50/100/200", "Ver coleção", títulos etc. Agora ficam BRANCOS.
+     Botões coloridos e o menu lateral (fundo lilás) continuam como estavam.
+  🖐️ O botão "Montar →" do banner do Monte seu clicker fica sempre branco
+     com o texto roxo (antes ficava escuro no modo escuro).
+  O modo claro não muda nada.
