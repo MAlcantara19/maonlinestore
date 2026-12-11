@@ -17,6 +17,7 @@ import { imprimirCartao, mensagemDoCartao, textoDoCupom, type CupomImpresso } fr
 import { imprimirCuidados, temClicker } from "@/lib/cartaoCuidados";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { useParams } from "next/navigation";
+import Botao3mf from "@/components/Botao3mf";
 import { useCallback, useEffect, useState } from "react";
 import AreaAdmin from "@/components/admin/AreaAdmin";
 import AbasLoja from "@/components/admin/AbasLoja";
@@ -24,7 +25,7 @@ import { supabaseNavegador } from "@/lib/supabase-navegador";
 import { lojaPeloSlug, type LojaResumo } from "@/lib/admin";
 import { formatarPreco, telefoneBonito } from "@/lib/formato";
 
-type Item = { nome: string; opcao?: string | null; quantidade: number; tamanho: string | null; cor: string | null; preco: number | null; observacao: string; foto?: string | null; produto_id?: string | null; personalizacao?: string | null };
+type Item = { nome: string; opcao?: string | null; quantidade: number; tamanho: string | null; cor: string | null; preco: number | null; observacao: string; foto?: string | null; produto_id?: string | null; personalizacao?: string | null; clicker?: unknown };
 type Pedido = {
   id: string; codigo: string; tipo: "pedido" | "orcamento"; cliente_nome: string | null; itens: Item[]; total: number | null;
   desconto: number | null; cupom: string | null; data_desejada: string | null; urgente: boolean; status: string; nota_loja: string | null; criado_em: string; estoque_baixado?: boolean;
@@ -304,7 +305,8 @@ function Lista() {
                       <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-stone-100">
                         {i.foto ? <img src={i.foto} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center">📦</span>}
                       </span>
-                      <span>{i.quantidade}x <b>{i.nome}</b> {[i.opcao, i.tamanho, i.cor, i.personalizacao && `✍️ "${i.personalizacao}"`].filter(Boolean).join(" · ")}{i.preco != null ? ` · ${formatarPreco(Number(i.preco))}` : ""}{i.observacao ? ` — ✏️ ${i.observacao}` : ""}</span>
+                      <span>{i.quantidade}x <b>{i.nome}</b> {[i.opcao, i.tamanho, i.cor, i.personalizacao && `✍️ "${i.personalizacao}"`].filter(Boolean).join(" · ")}{i.preco != null ? ` · ${formatarPreco(Number(i.preco))}` : ""}{i.observacao ? ` — ✏️ ${i.observacao}` : ""}
+                        {i.clicker ? <Botao3mf slug={slug} escolha={i.clicker} /> : null}</span>
                     </li>
                   ))}
                 </ul>

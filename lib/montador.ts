@@ -79,6 +79,7 @@ export type Montador = {
   ajusteLetra: boolean; // cliente mexe no tamanho e no peso da letra
   maxLegenda: number; // caracteres numa tecla com letra
   maxLetrasTexto: number; // caracteres por linha no clicker de texto
+  folga3d: number; // 🧊 arquivo 3MF: folga dos encaixes (mm) — aumente se a tecla ficar justa
   aviso: string; prazo: string;
   galeria: FotoGaleria[];
   surpresa: { ativo: boolean; preco: number; descricao: string };
@@ -152,7 +153,7 @@ export const EXEMPLO: Montador = {
   fontes: FONTES_PADRAO,
   formas: FORMAS_PADRAO,
   ladoChaveiro: true, corDaLetra: true, ajusteLetra: true,
-  maxLegenda: 2, maxLetrasTexto: 10,
+  maxLegenda: 2, maxLetrasTexto: 10, folga3d: 0.15,
   aviso: "Contém peças pequenas. Não indicado para menores de 3 anos.",
   prazo: "Produzido sob encomenda · prazo confirmado no WhatsApp",
   galeria: [],
@@ -333,4 +334,19 @@ export function fichaTecnica(m: Montador, e: Escolha): string[] {
   f.push(`Corpo: ${cor(e.corBase)} · textura ${textura?.nome ?? "-"} (${textura?.en ?? "-"})`);
   if (base.chaveiro) f.push(`Chaveiro (Keychain): ${e.lado ?? "esquerda"}${e.deslocamento ? `, ${e.deslocamento > 0 ? "+" : ""}${e.deslocamento} mm` : ", 0 mm"}`);
   return f;
+}
+
+// 🔗 Montagem num link (o WhatsApp leva; abrindo, o montador volta igualzinho)
+export function codificarMontagem(e: Escolha): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(e));
+  let s = ""; bytes.forEach((b) => { s += String.fromCharCode(b); });
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+export function lerMontagem(codigo: string | null | undefined): Escolha | null {
+  if (!codigo) return null;
+  try {
+    const s = atob(codigo.replace(/-/g, "+").replace(/_/g, "/"));
+    const e = JSON.parse(new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0)))) as Escolha;
+    return e && typeof e === "object" && Array.isArray(e.teclas) ? { ...e, complementos: e.complementos ?? {}, kitId: e.kitId ?? null } : null;
+  } catch { return null; }
 }

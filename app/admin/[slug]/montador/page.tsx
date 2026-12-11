@@ -277,6 +277,13 @@ function Conteudo() {
           <Interruptor rotulo="🔠 Tamanho e grossura da letra" ajuda="Letra fina/grossa, tamanho da letra e do símbolo (pode transbordar)." ligado={m.ajusteLetra} aoMudar={(v) => mudar({ ajusteLetra: v })} />
           <label className="text-sm font-semibold">Letras por linha no clicker de texto<input className={`${inp} mt-1 w-20`} inputMode="numeric" value={m.maxLetrasTexto} onChange={(e) => mudar({ maxLetrasTexto: Math.min(20, inteiro(e.target.value, 1)) })} /></label>
         </div>
+        <div className="rounded-2xl border bg-stone-50 p-3 text-sm">
+          <b>🧊 Arquivo 3D (.3mf)</b>
+          <p className="mt-1 text-xs opacity-70">Em cada pedido de clicker aparece “⬇️ Arquivo 3D”: baixa as peças prontas para o fatiador (corpo, tampa do fundo e teclas com a letra embutida em outra cor). Low profile usa switch Kailh Choc; Tradicional usa switch MX. Imprima um de teste: se a tecla ou o switch ficarem justos, aumente a folga; se ficarem frouxos, diminua.</p>
+          <label className="mt-2 flex items-center gap-2 font-semibold">Folga dos encaixes (mm)
+            <input type="number" min={0} max={0.6} step={0.05} className={`${inp} w-24`} value={m.folga3d ?? 0.15} onChange={(e) => mudar({ folga3d: Math.max(0, Math.min(0.6, Number(e.target.value) || 0)) })} />
+          </label>
+        </div>
       </Bloco>
 
       <Bloco titulo={`🖼️ Formatos do clicker por imagem (${m.formas.filter((x) => x.ativa).length})`}>

@@ -20,6 +20,7 @@ import Magnetico from "@/components/Magnetico";
 import { registrarEvento } from "@/lib/eventos";
 import { IconeTelefone } from "@/components/Icones";
 import CompreJunto from "@/components/CompreJunto";
+import { lerPaginas, taxaUrgencia, textoTaxaUrgencia, type Politicas } from "@/lib/paginas";
 
 type Cupom = { codigo: string; tipo: "porcentagem" | "valor"; valor: number; minimo: number | null; so_clicker?: boolean | null; primeira?: boolean | null };
 
@@ -47,6 +48,17 @@ export default function Carrinho({ loja }: { loja: Loja }) {
     supabaseNavegador().from("lojas").select("frete_gratis_acima, indicado_pct, cashback_pct").eq("id", loja.id).maybeSingle()
       .then(({ data, error }: { data: { frete_gratis_acima: number | null; indicado_pct: number | null; cashback_pct: number | null } | null; error: unknown }) => {
         if (!error && data) setExtras({ freteGratis: data.frete_gratis_acima != null ? Number(data.frete_gratis_acima) : null, indicadoPct: data.indicado_pct, cashbackPct: Number(data.cashback_pct ?? 0) });
+      }, () => {});
+  }, [loja.id]);
+  // ⏳ Prazos, frete, retirada e taxa de urgência da loja (painel → Páginas da loja)
+  const [pol, setPol] = useState<Politicas>(() => lerPaginas(null).politicas);
+  const [polDaLoja, setPolDaLoja] = useState(false); // a loja já escreveu os prazos dela no painel?
+  useEffect(() => {
+    supabaseNavegador().from("lojas").select("paginas").eq("id", loja.id).maybeSingle()
+      .then(({ data, error }: { data: { paginas?: { politicas?: unknown } | null } | null; error: unknown }) => {
+        if (error) return;
+        setPol(lerPaginas(data?.paginas).politicas);
+        setPolDaLoja(!!data?.paginas?.politicas);
       }, () => {});
   }, [loja.id]);
   const [enviando, setEnviando] = useState(false);
@@ -110,18 +122,24 @@ export default function Carrinho({ loja }: { loja: Loja }) {
   const [semPreco, setSemPreco] = useState(false);
   const [querCartao, setQuerCartao] = useState(false);
   const valorPresente = presente && loja.presente?.ativo ? Number(loja.presente.preco) || 0 : 0;
-  const total = subtotal - desconto - cashbackUsado + valorFrete + valorPresente;
+  // ⚡ Urgência: taxa da loja (só cobrada se der para encaixar — confirmada no WhatsApp)
+  const valorUrgencia = urgente ? taxaUrgencia(pol.urgencia, Math.max(0, subtotal - desconto)) : 0;
+  const total = subtotal - desconto - cashbackUsado + valorFrete + valorPresente + valorUrgencia;
   // Itens que vão no pedido (com a embalagem, se escolhida)
   const comEmbalagem = presente && !!loja.presente?.ativo;
-  const itensEnvio: ItemCarrinho[] = comEmbalagem
+  const itemUrgencia: ItemCarrinho[] = valorUrgencia > 0
+    ? [{ chave: "urgencia", produtoId: "", nome: "⚡ Taxa de urgência", tamanho: null, cor: null, preco: valorUrgencia, quantidade: 1, prazo: null, foto: null, observacao: "Só se der para encaixar na produção: a loja confirma antes" }]
+    : [];
+  const itensSemTaxa: ItemCarrinho[] = comEmbalagem
     ? [...itens, { chave: "presente", produtoId: "", nome: "🎁 Embalagem de presente", tamanho: null, cor: null, preco: valorPresente, quantidade: 1, prazo: null, foto: loja.presente!.foto ?? null,
         observacao: [cartao.trim() && `Cartão: "${cartao.trim()}"`, semPreco && "Não mandar preço/nota junto (é presente)"].filter(Boolean).join(" · ") } as ItemCarrinho]
     : querCartao && cartao.trim()
       // 💌 Só o cartão (sem embalagem): vai como um item grátis, para a loja imprimir
       ? [...itens, { chave: "cartao", produtoId: "", nome: "💌 Cartão impresso", tamanho: null, cor: null, preco: 0, quantidade: 1, prazo: null, foto: null, observacao: `Cartão: "${cartao.trim()}"` } as ItemCarrinho]
       : itens;
+  const itensEnvio = [...itensSemTaxa, ...itemUrgencia];
   // ⚡ Preço no Pix / à vista (desconto da loja)
-  const totalPix = loja.desconto_pix ? Math.round((subtotal - desconto) * (100 - loja.desconto_pix)) / 100 + valorFrete : null;
+  const totalPix = loja.desconto_pix ? Math.round((subtotal - desconto) * (100 - loja.desconto_pix)) / 100 + valorFrete + valorPresente + valorUrgencia - cashbackUsado : null;
   useEffect(() => {
     const tel = telefone.replace(/\D/g, "");
     if ((!loja.boas_vindas_pct && !cupom?.primeira && !(indicadoPor && extras.indicadoPct)) || tel.length < 10) { setPrimeira(false); return; }
@@ -179,7 +197,7 @@ export default function Carrinho({ loja }: { loja: Loja }) {
         p_itens: itensEnvio.map((i) => {
           const variacao = i.chave.split("|")[1];
           return { nome: i.nome, opcao: i.opcao ?? null, quantidade: i.quantidade, tamanho: i.tamanho, cor: i.cor, preco: i.preco, observacao: i.observacao,
-            produto_id: i.produtoId || null, variacao_id: variacao && variacao !== "unico" ? variacao : null, foto: i.foto ?? null, personalizacao: i.personalizacao ?? null };
+            produto_id: i.produtoId || null, variacao_id: variacao && variacao !== "unico" ? variacao : null, foto: i.foto ?? null, personalizacao: i.personalizacao ?? null, ...(i.clicker ? { clicker: i.clicker } : {}) };
         }),
         p_total: total, p_desconto: desconto || null, p_cupom: usaBoasVindas ? "PRIMEIRA-COMPRA" : cupomVale ? cupom!.codigo : null, p_data: data || null, p_urgente: urgente,
         p_entrega: freteEscolhido?.nome ?? null, p_frete: freteEscolhido ? valorFrete : null,
@@ -208,12 +226,13 @@ export default function Carrinho({ loja }: { loja: Loja }) {
 
     // 2) Monta a mensagem bonita e abre o WhatsApp da loja
     const mensagem = montarMensagem({
-      tipo, loja: loja.nome, codigo, nome, itens: itensEnvio, subtotal: subtotal + valorPresente, desconto, cupom: !usaBoasVindas && cupomVale ? cupom!.codigo : null,
+      tipo, loja: loja.nome, codigo, nome, itens: itensEnvio, subtotal: subtotal + valorPresente + valorUrgencia, desconto, cupom: !usaBoasVindas && cupomVale ? cupom!.codigo : null,
       boasVindas: usaBoasVindas ? { pct: pctPrimeira, valor: descontoBoasVindas } : null,
       cashback: cashbackUsado || null,
       pix: totalPix != null ? { pct: loja.desconto_pix!, valor: totalPix } : null,
       total, temSobConsulta, data, urgente, linkAcompanhar: codigo ? `${window.location.origin}/pedido/${codigo}` : null,
       entrega: freteEscolhido?.nome ?? null, frete: freteEscolhido ? valorFrete : null,
+      prazo: polDaLoja && pol.producao ? pol.producao.split(/(?<=\.)\s/).find((x) => /\d/.test(x)) ?? pol.producao : null,
       freteEstimado: (() => {
         try {
           const e = JSON.parse(localStorage.getItem(chaveFrete(loja.slug)) ?? "null");
@@ -265,11 +284,23 @@ export default function Carrinho({ loja }: { loja: Loja }) {
           </span>
           <div className="min-w-0 flex-1">
             <b>{i.nome}</b>
-            <p className="text-sm opacity-70">
-              {[i.opcao, i.tamanho, i.cor].filter(Boolean).join(" · ")}
-              {i.preco != null ? ` · ${formatarPreco(i.preco)}` : " · sob consulta"}
+            {[i.opcao, i.tamanho, i.cor].some(Boolean) && <p className="text-sm opacity-70">{[i.opcao, i.tamanho, i.cor].filter(Boolean).join(" · ")}</p>}
+            {i.personalizacao && <p className="text-xs">✍️ “{i.personalizacao}”</p>}
+            <p className="text-sm">
+              {i.preco != null
+                ? <>{i.quantidade} × {formatarPreco(i.preco)} = <b>{formatarPreco(i.preco * i.quantidade)}</b></>
+                : <span className="opacity-70">💬 sob consulta</span>}
+              {i.prazo && <span className="ml-1 text-xs opacity-60">· ⏳ {i.prazo}</span>}
             </p>
-            {i.observacao && <p className="text-xs opacity-70">✏️ {i.observacao}</p>}
+            {i.observacao && (() => {
+              const partes = i.observacao.split(i.observacao.includes("\n") ? "\n" : " · ").map((x) => x.trim()).filter(Boolean);
+              return partes.length > 2 ? (
+                <details className="mt-1 rounded-lg bg-black/5 px-2 py-1 text-xs">
+                  <summary className="cursor-pointer font-semibold">📋 Ver a personalização ({partes.length} detalhes)</summary>
+                  <ul className="mt-1 space-y-0.5 opacity-80">{partes.map((x, k) => <li key={k}>• {x}</li>)}</ul>
+                </details>
+              ) : <p className="text-xs opacity-70">✏️ {i.observacao}</p>;
+            })()}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button className="h-8 w-8 rounded border" onClick={() => mudarQuantidade(indice, -1)}>−</button>
@@ -294,15 +325,19 @@ export default function Carrinho({ loja }: { loja: Loja }) {
 
       {/* Valores */}
       <div className="mt-4 space-y-1 text-sm">
-        {(desconto > 0 || freteEscolhido) && (
+        <b className="block text-sm">🧾 Resumo do pedido</b>
+        {(
           <>
-            <p className="flex justify-between"><span>Subtotal</span><span>{formatarPreco(subtotal)}</span></p>
+            <p className="flex justify-between"><span>Produtos ({itens.reduce((s2, i) => s2 + i.quantidade, 0)} {itens.reduce((s2, i) => s2 + i.quantidade, 0) === 1 ? "item" : "itens"})</span><span>{formatarPreco(subtotal)}</span></p>
             {desconto > 0 && (usaBoasVindas
               ? <p className="flex justify-between text-green-700"><span>🎁 Primeira compra ({loja.boas_vindas_pct}%)</span><span>− {formatarPreco(desconto)}</span></p>
               : <p className="flex justify-between text-green-700"><span>🏷️ Cupom {cupom!.codigo}</span><span>− {formatarPreco(desconto)}</span></p>)}
-            {freteEscolhido && <p className="flex justify-between"><span>🚚 {freteEscolhido.nome}</span><span>{valorFrete ? formatarPreco(valorFrete) : "grátis"}</span></p>}
+            {freteEscolhido
+              ? !freteGratis && <p className="flex justify-between"><span>🚚 {freteEscolhido.nome}</span><span>{valorFrete ? formatarPreco(valorFrete) : "grátis"}</span></p>
+              : <p className="flex justify-between opacity-70"><span>🚚 Entrega / frete</span><span>{fretes.length ? "escolha abaixo" : "a combinar"}</span></p>}
           </>
         )}
+        {valorUrgencia > 0 && <p className="flex justify-between text-amber-800"><span>⚡ Taxa de urgência <span className="text-xs">(só se der para encaixar)</span></span><span>{formatarPreco(valorUrgencia)}</span></p>}
         {valorPresente > 0 && <p className="flex justify-between text-sm"><span>🎁 Embalagem de presente</span><span>{formatarPreco(valorPresente)}</span></p>}
         <CompreJunto lojaId={loja.id} slug={loja.slug} cor={cor} noCarrinho={todos.map((i) => i.produtoId)} />
         {cashbackUsado > 0 && <p className="flex justify-between text-green-700"><span>💰 Cashback usado</span><span>− {formatarPreco(cashbackUsado)}</span></p>}
@@ -409,8 +444,20 @@ export default function Carrinho({ loja }: { loja: Loja }) {
             {avisoEntrega && <span className="mt-1 block text-xs font-normal text-red-600">Escolha como você quer receber para enviar o pedido.</span>}
           </label>
         )}
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={urgente} onChange={(e) => setUrgente(e.target.checked)} /> ⚡ <b>É urgente</b>
+        {/* ⏳ Prazos e entrega (regras da loja) */}
+        <div className="rounded-xl bg-black/5 p-3 text-xs leading-relaxed">
+          {polDaLoja && pol.producao && <p>⏳ <b>Produção:</b> {pol.producao}</p>}
+          {polDaLoja && pol.retirada && <p className="mt-1">🏠 <b>Retirada:</b> {pol.retirada}</p>}
+          {polDaLoja && pol.frete && <p className="mt-1">📦 <b>Frete:</b> {pol.frete}</p>}
+          <Link href={`/${loja.slug}/duvidas`} className="mt-1 inline-block font-semibold underline" onClick={() => window.dispatchEvent(new Event("fechar-carrinho"))}>❓ Ver todas as dúvidas (prazos, frete, pagamento)</Link>
+        </div>
+        <label className="flex items-start gap-2 rounded-xl border p-3 text-sm" style={urgente ? { borderColor: "#d97706", background: "#fffbeb" } : {}}>
+          <input type="checkbox" checked={urgente} onChange={(e) => setUrgente(e.target.checked)} className="mt-0.5 h-5 w-5" />
+          <span>
+            ⚡ <b>É urgente</b> <span className="opacity-70">(preciso antes do prazo normal)</span>
+            {pol.urgencia.ativo && textoTaxaUrgencia(pol.urgencia) && <span className="block text-xs opacity-80">Taxa de urgência: {textoTaxaUrgencia(pol.urgencia)}.</span>}
+            {urgente && pol.urgencia.texto && <span className="mt-1 block text-xs text-amber-900">{pol.urgencia.texto}</span>}
+          </span>
         </label>
       </div>
 

@@ -68,6 +68,7 @@ export default function Rodape({ loja }: { loja?: Loja }) {
             <Link href="/" className={link}>🏬 Todas as lojas</Link>
             <Link href="/parceiros" className={link}>🤝 Parceiros</Link>
             <Link href={`/${loja.slug}/sobre`} className={link}><IconeCoracao cor="currentColor" /> Sobre a loja</Link>
+            <Link href={`/${loja.slug}/duvidas`} className={link}>❓ Prazos, frete e dúvidas</Link>
           </div>
         </div>
       )}

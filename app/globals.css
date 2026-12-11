@@ -89,3 +89,6 @@ html {
     scroll-behavior: auto;
   }
 }
+
+/* Barra fixa de baixo (ex.: total do Monte seu clicker no celular): os botões flutuantes sobem */
+@media (min-width: 1024px) { :root { --barra-inferior: 0px !important; } }

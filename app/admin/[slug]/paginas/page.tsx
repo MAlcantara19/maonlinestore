@@ -5,6 +5,8 @@
 //   💜 Sobre nós e como é feito (história, fotos, passo a passo, dúvidas)
 //   🎁 Presente para quem? · 📸 Orçamento por foto · 🤝 Indique e ganhe
 //   🔗 Links da bio (Instagram)
+//   ⏳ Prazos, taxas e entrega (urgência com taxa, frete, retirada) e
+//   ❓ Perguntas frequentes (página /duvidas)
 // Cada uma pode ser ligada/desligada e ter título e texto próprios.
 // Fica em lojas.paginas (att 40 ma online store) + lojas.sobre.
 // =====================================================================
@@ -16,7 +18,7 @@ import CampoImagem from "@/components/admin/CampoImagem";
 import { BarraSalvar, Bloco, Interruptor, type Mensagem } from "@/components/admin/Campos";
 import { supabaseNavegador } from "@/lib/supabase-navegador";
 import { lojaPeloSlug, type LojaResumo } from "@/lib/admin";
-import { DUVIDAS_PADRAO, ETAPAS_PADRAO, lerPaginas, type PaginaSimples, type Paginas } from "@/lib/paginas";
+import { DUVIDAS_PADRAO, ETAPAS_PADRAO, FAQ_PADRAO, POLITICAS_PADRAO, lerPaginas, textoTaxaUrgencia, type PaginaSimples, type Paginas, type Politicas } from "@/lib/paginas";
 
 const inp = "w-full rounded-lg border bg-white px-2 py-1.5 text-sm text-stone-900";
 
@@ -50,6 +52,10 @@ function Conteudo() {
   const cor = loja.cor ?? "#6b3fd4";
   const mudar = (parte: Partial<Paginas>) => { setP({ ...p, ...parte }); setMsg(null); };
   const mudarSobre = (parte: Partial<Paginas["sobre"]>) => mudar({ sobre: { ...p.sobre, ...parte } });
+  const mudarPol = (parte: Partial<Politicas>) => mudar({ politicas: { ...p.politicas, ...parte } });
+  const mudarUrg = (parte: Partial<Politicas["urgencia"]>) => mudarPol({ urgencia: { ...p.politicas.urgencia, ...parte } });
+  const mudarFaq = (duvidas: Paginas["faq"]["duvidas"]) => mudar({ faq: { ...p.faq, duvidas } });
+  const grupos = [...new Set(p.faq.duvidas.map((d) => d.grupo).filter(Boolean))];
 
   async function salvar() {
     setSalvando(true);
@@ -164,6 +170,66 @@ function Conteudo() {
         </div>
         <Interruptor rotulo="🛍️ Mostrar produtos em destaque no fim" ajuda="Até 4 produtos marcados como destaque aparecem como “Feitos aqui”." ligado={p.sobre.mostrarProdutos} aoMudar={(v) => mudarSobre({ mostrarProdutos: v })} />
         <div className="flex flex-wrap gap-2">{ver("sobre")}</div>
+      </Bloco>
+
+      <Bloco titulo="⏳ Prazos, taxas e entrega">
+        <p className="text-xs opacity-60">Aparece no carrinho (antes de enviar o pedido), na mensagem do WhatsApp e nas perguntas frequentes. Escreva do jeito que você explicaria para o cliente.</p>
+        {([["producao", "⏳ Prazo de produção", "Ex.: 3 a 7 dias úteis depois da confirmação"], ["entrega", "🚚 Prazos de entrega", "Ex.: entrega na cidade no mesmo dia; Correios 3 a 10 dias úteis"], ["frete", "📦 Condições de frete", "Ex.: calculado pelo CEP; grátis acima de R$ 150 na cidade"], ["retirada", "🏠 Retirada", "Ex.: sem custo, no bairro X, com horário combinado"], ["pagamento", "💳 Pagamento", "Ex.: Pix com 5% de desconto, cartão em até 3x; 50% de sinal"]] as const).map(([k, rot, ph]) => (
+          <label key={k} className="block text-sm font-semibold">{rot}
+            <textarea rows={2} className={`${inp} mt-1`} value={p.politicas[k]} onChange={(e) => mudarPol({ [k]: e.target.value })} placeholder={ph} />
+          </label>
+        ))}
+        <div className="rounded-2xl border bg-amber-50 p-3">
+          <Interruptor rotulo="⚡ Pedido urgente com taxa" ajuda="O cliente marca “É urgente” no carrinho e a taxa entra no total (com o aviso de que depende da disponibilidade)." ligado={p.politicas.urgencia.ativo} aoMudar={(v) => mudarUrg({ ativo: v })} />
+          {p.politicas.urgencia.ativo && (
+            <div className="mt-2 space-y-2">
+              <div className="flex flex-wrap items-end gap-2 text-sm">
+                <label className="font-semibold">Cobrar
+                  <select className={`${inp} mt-1`} value={p.politicas.urgencia.tipo} onChange={(e) => mudarUrg({ tipo: e.target.value as "pct" | "valor" })}>
+                    <option value="pct">% do pedido</option><option value="valor">valor fixo (R$)</option>
+                  </select>
+                </label>
+                <label className="w-28 font-semibold">{p.politicas.urgencia.tipo === "pct" ? "Porcentagem" : "Valor (R$)"}
+                  <input type="number" min={0} step="0.5" className={`${inp} mt-1`} value={p.politicas.urgencia.valor} onChange={(e) => mudarUrg({ valor: Number(e.target.value) || 0 })} />
+                </label>
+                {p.politicas.urgencia.tipo === "pct" && (
+                  <label className="w-28 font-semibold">Mínimo (R$)
+                    <input type="number" min={0} step="0.5" className={`${inp} mt-1`} value={p.politicas.urgencia.minimo} onChange={(e) => mudarUrg({ minimo: Number(e.target.value) || 0 })} />
+                  </label>
+                )}
+              </div>
+              <label className="block text-sm font-semibold">Como explicar a urgência
+                <textarea rows={3} className={`${inp} mt-1`} value={p.politicas.urgencia.texto} onChange={(e) => mudarUrg({ texto: e.target.value })} />
+              </label>
+              <p className="text-xs opacity-70">O cliente vê: “Taxa de urgência: {textoTaxaUrgencia(p.politicas.urgencia) || "—"}”, junto com o texto acima.</p>
+            </div>
+          )}
+        </div>
+        <button type="button" onClick={() => { if (confirm("Voltar prazos, taxas e entrega para o texto padrão?")) mudar({ politicas: POLITICAS_PADRAO }); }} className="rounded-full border px-3 py-1 text-xs">↺ Texto padrão</button>
+      </Bloco>
+
+      <Bloco titulo="❓ Perguntas frequentes">
+        <p className="text-xs opacity-60">A página “Prazos, frete e dúvidas”. As perguntas de prazo, urgência, entrega, frete, retirada e pagamento já saem sozinhas dos textos acima, então aqui ficam as outras.</p>
+        <Interruptor rotulo="Página ligada" ajuda="Aparece no menu, no rodapé e no carrinho." ligado={p.faq.ativo} aoMudar={(v) => mudar({ faq: { ...p.faq, ativo: v } })} />
+        <label className="block text-sm font-semibold">Título<input className={`${inp} mt-1`} value={p.faq.titulo} onChange={(e) => mudar({ faq: { ...p.faq, titulo: e.target.value } })} /></label>
+        <datalist id="grupos-faq">{grupos.map((g) => <option key={g} value={g} />)}</datalist>
+        <div className="space-y-2">
+          {p.faq.duvidas.map((d, i) => (
+            <div key={i} className="flex gap-2 rounded-2xl border bg-stone-50 p-2">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <input className={`${inp} text-xs`} list="grupos-faq" value={d.grupo} onChange={(e) => mudarFaq(p.faq.duvidas.map((y, j) => (j === i ? { ...y, grupo: e.target.value } : y)))} placeholder="Assunto (ex.: 🎨 Personalização)" />
+                <input className={`${inp} font-semibold`} value={d.p} onChange={(e) => mudarFaq(p.faq.duvidas.map((y, j) => (j === i ? { ...y, p: e.target.value } : y)))} placeholder="Pergunta" />
+                <textarea rows={2} className={inp} value={d.r} onChange={(e) => mudarFaq(p.faq.duvidas.map((y, j) => (j === i ? { ...y, r: e.target.value } : y)))} placeholder="Resposta" />
+              </div>
+              {botoesLinha(() => mudarFaq(mover(p.faq.duvidas, i, -1)), () => mudarFaq(mover(p.faq.duvidas, i, 1)), () => mudarFaq(p.faq.duvidas.filter((_, j) => j !== i)))}
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => mudarFaq([...p.faq.duvidas, { grupo: grupos[0] ?? "", p: "", r: "" }])} className="rounded-full border px-3 py-1.5 text-sm">➕ Pergunta</button>
+          <button type="button" onClick={() => { if (confirm("Voltar as perguntas para o texto padrão?")) mudarFaq(FAQ_PADRAO); }} className="rounded-full border px-3 py-1 text-xs">↺ Texto padrão</button>
+          {ver("duvidas")}
+        </div>
       </Bloco>
 
       {simples("presentePara", "🎁 Presente para quem?", "presente-para", "Página com as ideias de presente por pessoa (mãe, pai, gamer...).")}

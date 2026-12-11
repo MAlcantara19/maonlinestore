@@ -1,0 +1,43 @@
+att 42 ma online store - arquivo 3D do clicker, prazos e taxa de urgencia, perguntas frequentes, categorias repetidas e montador mais claro
+=====================================================================
+SEM SQL. (Mas precisa da att 40 rodada: os prazos, a taxa de urgência
+e as perguntas frequentes ficam guardados junto com as Páginas da loja.)
+
+🧊 ARQUIVO 3D DO CLICKER (.3mf)
+  - Em cada pedido de clicker (painel → Pedidos) aparece "⬇️ Arquivo 3D".
+    Baixa as peças já deitadas para imprimir: corpo, tampa do fundo e
+    uma keycap por tecla, com a letra/símbolo EMBUTIDA em outra cor
+    (peça separada → outra cor no AMS). Clicker por imagem: a tecla no
+    formato do desenho, com as cores trocadas pelas cores da loja.
+  - Low profile = switch Kailh Choc · Tradicional = switch MX.
+  - A mensagem do WhatsApp leva um link "Ver a montagem" que abre o
+    montador igualzinho. Logado no painel, aparece ali o botão do 3MF.
+  - PRIMEIRA VERSÃO: imprima um de teste. Se a tecla ou o switch ficarem
+    justos/frouxos, mude a "Folga dos encaixes" no painel → Monte seu
+    clicker → Opções do gerador.
+
+⏳ PRAZOS, TAXAS E ENTREGA (painel → 📄 Páginas da loja)
+  - Prazo de produção, prazos de entrega, frete, retirada e pagamento.
+  - ⚡ Pedido urgente com taxa (% do pedido com mínimo, ou valor fixo).
+    No carrinho, ao marcar "É urgente", a taxa entra no total com o aviso
+    de que depende da disponibilidade. Começa SEM valor: preencha.
+  - Até vocês preencherem, o carrinho não mostra o quadro de prazos (para
+    não contradizer o "Como funciona o pedido" que já existe).
+
+❓ PERGUNTAS FREQUENTES (/vitraforma/duvidas)
+  - Cartões com as regras (produção, urgência, entrega, frete, retirada,
+    pagamento) + perguntas por assunto. Editável no mesmo painel.
+  - Link no menu, no rodapé, na página Sobre e no carrinho.
+
+🛒 CARRINHO
+  - Resumo do pedido: quantidade × preço = total de cada item, a ficha
+    do clicker em lista, produtos, frete, taxas e total.
+
+🗂️ CATEGORIAS
+  - O painel avisa categorias com nome repetido (ex.: "Pets" e
+    "Chaveiros › Pets") e junta as duas com um toque.
+
+🖐️ MONTE SEU CLICKER
+  - Caminho em 3 passos no topo (tipo → personalize → envie).
+  - No celular, a barra de baixo mostra uma mini prévia e os avisos.
+  - Botões explicados: "Adicionar à sacola" × "Pedir só este no WhatsApp".

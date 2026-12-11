@@ -17,7 +17,7 @@ import { supabaseNavegador } from "@/lib/supabase-navegador";
 import { lerPaginas } from "@/lib/paginas";
 
 // Páginas extras ligadas/desligadas no painel (📄 Páginas da loja) — lembra entre as páginas
-type Ligadas = { presentePara: boolean; orcamento: boolean; indique: boolean };
+type Ligadas = { presentePara: boolean; orcamento: boolean; indique: boolean; faq: boolean };
 const paginasLigadas = new Map<string, Ligadas>();
 
 type Props = { slug: string; cor: string; corSecundaria: string | null; menu: ItemMenu[]; whatsapp?: string | null };
@@ -27,13 +27,13 @@ export default function MenuLateral({ slug, cor, corSecundaria, menu, whatsapp }
   const [gaveta, setGaveta] = useState(false); // gaveta do celular
   const [expandidos, setExpandidos] = useState<string[]>([]); // categorias abertas
   // Grupos do menu: "Categorias" começa FECHADO (toque no título para abrir)
-  const [ligadas, setLigadas] = useState<Ligadas>(paginasLigadas.get(slug) ?? { presentePara: true, orcamento: true, indique: true });
+  const [ligadas, setLigadas] = useState<Ligadas>(paginasLigadas.get(slug) ?? { presentePara: true, orcamento: true, indique: true, faq: true });
   useEffect(() => {
     if (paginasLigadas.has(slug)) return;
     supabaseNavegador().from("lojas").select("paginas").eq("slug", slug).maybeSingle()
       .then(({ data, error }: { data: { paginas?: unknown } | null; error: unknown }) => {
         const p = lerPaginas(error ? null : data?.paginas);
-        const l = { presentePara: p.presentePara.ativo, orcamento: p.orcamento.ativo, indique: p.indique.ativo };
+        const l = { presentePara: p.presentePara.ativo, orcamento: p.orcamento.ativo, indique: p.indique.ativo, faq: p.faq.ativo };
         paginasLigadas.set(slug, l); setLigadas(l);
       }, () => {});
   }, [slug]);
@@ -88,6 +88,7 @@ export default function MenuLateral({ slug, cor, corSecundaria, menu, whatsapp }
           <a href={linkWhatsApp(whatsapp.replace(/\D/g, ""))} target="_blank" rel="noopener noreferrer" className={item}><BolinhaTelefone tamanho={18} /> Falar no WhatsApp</a>
         )}
         <Link href={`/${slug}/sobre`} onClick={aoClicar} className={item}><IconeCoracao cor={cor} /> Sobre nós e como é feito</Link>
+        {ligadas.faq && <Link href={`/${slug}/duvidas`} onClick={aoClicar} className={item}>❓ Prazos, frete e dúvidas</Link>}
         <Link href="/parceiros" onClick={aoClicar} className={item}>🤝 Parceiros</Link>
         <Link href="/" onClick={aoClicar} className={item}>🏬 Todas as lojas</Link>
       </div>

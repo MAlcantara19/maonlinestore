@@ -15,8 +15,9 @@ import { supabaseNavegador } from "@/lib/supabase-navegador";
 import { formatarPreco, telefoneBonito, documentoBonito } from "@/lib/formato";
 import { etapaDo } from "@/lib/statusPedido";
 import { FORMAS_PAGAMENTO, rotuloDe } from "@/lib/pagamento";
+import Botao3mf from "@/components/Botao3mf";
 
-type Item = { nome: string; quantidade: number; preco: number | null; opcao?: string | null; tamanho?: string | null; cor?: string | null; observacao?: string; foto?: string | null; personalizacao?: string | null };
+type Item = { nome: string; quantidade: number; preco: number | null; opcao?: string | null; tamanho?: string | null; cor?: string | null; observacao?: string; foto?: string | null; personalizacao?: string | null; clicker?: unknown };
 type Pedido = {
   id: string; codigo: string; cliente_nome: string | null; cliente_whatsapp: string | null; itens: Item[]; total: number | null; desconto: number | null;
   status: string; criado_em: string; data_desejada: string | null; previsao_entrega: string | null; urgente: boolean; entrega: string | null; frete: number | null;
@@ -169,7 +170,8 @@ function Folha() {
             <div className="flex-1">
               <p className={modo === "producao" ? "text-xl font-bold" : "font-semibold"}>{i.quantidade}x {i.nome}</p>
               {detalhe(i) && <p className="text-sm">{detalhe(i)}</p>}
-              {i.observacao && <p className="mt-1 rounded bg-amber-50 p-2 text-sm">✏️ {i.observacao}</p>}
+              {i.observacao && <p className="mt-1 whitespace-pre-line rounded bg-amber-50 p-2 text-sm">✏️ {i.observacao}</p>}
+              {i.clicker ? <Botao3mf slug={slug} escolha={i.clicker} /> : null}
               {modo === "producao" && <p className="mt-2 text-sm">☐ Impresso &nbsp; ☐ Acabamento &nbsp; ☐ Conferido &nbsp; ☐ Embalado</p>}
             </div>
             {modo !== "producao" && <b>{i.preco != null ? formatarPreco(Number(i.preco) * i.quantidade) : "—"}</b>}

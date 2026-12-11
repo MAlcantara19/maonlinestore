@@ -28,6 +28,7 @@ export type DadosMensagem = {
   cashback?: number | null; // 💰 saldo de cashback usado
   pix?: { pct: number; valor: number } | null; // total no Pix / à vista
   frete?: number | null;
+  prazo?: string | null; // ⏳ prazo de produção da loja (resumo)
 };
 
 // "2026-12-20" -> "20/12/2026"
@@ -40,7 +41,7 @@ export function montarMensagem(d: DadosMensagem): string {
   partes.push(`${titulo} · ${d.loja}`);
   if (d.codigo) partes.push(`🧾 Pedido *#${d.codigo}*`);
   if (d.nome.trim()) partes.push(`👤 ${d.nome.trim()}`);
-  if (d.urgente) partes.push("⚡ *URGENTE*");
+  if (d.urgente) partes.push("⚡ *URGENTE* (se der para encaixar)");
   if (d.data) partes.push(`📅 Para: *${dataBR(d.data)}*`);
   partes.push(LINHA, "📦 *Itens*", "");
 
@@ -52,7 +53,7 @@ export function montarMensagem(d: DadosMensagem): string {
     partes.push(`${NUMEROS[n] ?? "▪️"} *${i.nome}* — ${i.quantidade}x`);
     if (detalhes) partes.push(`    ${detalhes}`);
     partes.push(`    ${preco}`);
-    if (i.observacao) partes.push(`    ✏️ ${i.observacao}`);
+    if (i.observacao) partes.push(`    ✏️ ${i.observacao.split("\n").join("\n       ")}`);
     partes.push("");
   });
 
@@ -67,6 +68,7 @@ export function montarMensagem(d: DadosMensagem): string {
   if (d.cashback) partes.push(`💰 Cashback usado: − ${formatarPreco(d.cashback)}`);
   partes.push(`✅ *Total estimado: ${formatarPreco(d.total)}*${d.temSobConsulta ? " + itens sob consulta" : ""}`);
   if (d.pix) partes.push(`⚡ *No Pix / à vista (−${d.pix.pct}%): ${formatarPreco(d.pix.valor)}*`);
+  if (d.prazo) partes.push(`⏳ ${d.prazo}`);
   partes.push("_(valor final confirmado na conversa)_");
   if (d.linkAcompanhar) partes.push("", `🔗 Acompanhe o pedido: ${d.linkAcompanhar}`);
   partes.push("", d.tipo === "orcamento" ? "Tenho algumas dúvidas antes de fechar. Pode me ajudar? 😊" : "Quero finalizar este pedido! 😊");

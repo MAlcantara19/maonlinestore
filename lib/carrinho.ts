@@ -21,6 +21,7 @@ export type ItemCarrinho = {
   quantidade: number;
   observacao: string; // ex.: "cor rosa, com o nome Ana"
   prazo: string | null;
+  clicker?: unknown; // 🖐️ montagem do clicker (para gerar o arquivo 3D no painel)
 };
 
 // Nome usado para guardar no navegador: "carrinho:vitraforma", "carrinho:chocolate"...

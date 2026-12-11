@@ -161,7 +161,7 @@ async function Conteudo({ params }: Props) {
               <div className="min-w-0">
                 <b>{i.quantidade}x {i.nome}</b>
                 <p className="opacity-70">{[i.opcao, i.tamanho, i.cor, i.personalizacao && `✍️ "${i.personalizacao}"`].filter(Boolean).join(" · ")}{i.preco != null ? ` · ${formatarPreco(Number(i.preco))}` : " · sob consulta"}</p>
-                {i.observacao && <p className="text-xs opacity-70">✏️ {i.observacao}</p>}
+                {i.observacao && <p className="whitespace-pre-line text-xs opacity-70">✏️ {i.observacao}</p>}
               </div>
             </div>
           ))}

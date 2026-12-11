@@ -34,7 +34,7 @@ export default function BotaoDuvidas({ whatsapp, nomeDaLoja, slug }: { whatsapp:
       {/* Balãozinho de conversa */}
       {fase !== "nada" && (
         <div className="balao fixed left-4 z-20 max-w-[16rem] rounded-2xl rounded-bl-sm bg-white p-3 pr-7 text-sm text-stone-900 shadow-xl"
-          style={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}>
+          style={{ bottom: "calc(4.5rem + var(--barra-inferior, 0px) + env(safe-area-inset-bottom))" }}>
           <button type="button" onClick={fechar} aria-label="Fechar" className="absolute right-2 top-1 text-xs opacity-50">✕</button>
           {fase === "digitando" ? (
             <span className="flex gap-1 py-1" aria-label="digitando">
@@ -53,7 +53,7 @@ export default function BotaoDuvidas({ whatsapp, nomeDaLoja, slug }: { whatsapp:
       {/* Botão redondo, pulsando de leve */}
       <a href={link} target="_blank" rel="noopener noreferrer" aria-label="Tirar dúvidas pelo WhatsApp" onClick={contar} title="Dúvidas? Fale com a gente"
         className="botao-vivo pulsar clicavel fixed left-4 z-20 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg"
-        style={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
+        style={{ bottom: "calc(1rem + var(--barra-inferior, 0px) + env(safe-area-inset-bottom))" }}>
         <span className="icone-tremer"><IconeTelefone tamanho={24} /></span>
       </a>
     </>

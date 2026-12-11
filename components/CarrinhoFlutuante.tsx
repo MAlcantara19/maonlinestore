@@ -55,7 +55,7 @@ export default function CarrinhoFlutuante({ loja }: { loja: Loja }) {
       {/* Botão flutuante */}
       <button id="alvo-carrinho" type="button" onClick={() => setAberto(true)} aria-label={`Abrir carrinho (${total} itens)`}
         className={`fixed right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full text-2xl text-white shadow-xl ${pulando ? "pular" : ""}`}
-        style={{ background: cor, bottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
+        style={{ background: cor, bottom: "calc(1rem + var(--barra-inferior, 0px) + env(safe-area-inset-bottom))" }}>
         🛒
         {total > 0 && (
           <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-white px-1 text-xs font-bold shadow"

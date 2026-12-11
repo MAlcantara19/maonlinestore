@@ -118,6 +118,7 @@ async function Conteudo({ params }: Props) {
       <div className="mt-6 flex flex-wrap justify-center gap-2 pb-4">
         <Link href={`/${slug}`} className="rounded-full px-5 py-3 font-semibold text-white" style={{ background: cor }}>🛍️ Ver produtos</Link>
         {config.orcamento.ativo && <Link href={`/${slug}/orcamento`} className="rounded-full border px-5 py-3 font-semibold">📸 Pedir orçamento por foto</Link>}
+        <Link href={`/${slug}/duvidas`} className="rounded-full border px-5 py-3 font-semibold">❓ Todas as perguntas frequentes</Link>
       </div>
     </LayoutDaLoja>
   );

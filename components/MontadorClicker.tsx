@@ -19,8 +19,9 @@ import { adicionarAoCarrinho } from "@/lib/carrinho";
 import { formatarPreco } from "@/lib/formato";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { enviarArquivo } from "@/lib/upload";
+import { supabaseNavegador } from "@/lib/supabase-navegador";
 import {
-  LAYOUTS, capDeLetra, capDeSimbolo, coresDaPeca, descontoQtd, fichaTecnica, fonteDe, legendaDaTecla, limparLegenda, limparLinha,
+  LAYOUTS, capDeLetra, capDeSimbolo, codificarMontagem, coresDaPeca, lerMontagem, descontoQtd, fichaTecnica, fonteDe, legendaDaTecla, limparLegenda, limparLinha,
   orcamento, perfilDe, posicoes, texturaDe, type BaseMontador, type Escolha, type KeycapMontador, type KitMontador, type Lado,
   type LayoutId, type Montador, type Peso, type Tecla,
 } from "@/lib/montador";
@@ -58,6 +59,23 @@ export default function MontadorClicker({ m, loja }: { m: Montador; loja: { slug
   const chaveSalvas = `montagens-v3:${loja.slug}`;
 
   useEffect(() => { try { setSalvas(JSON.parse(localStorage.getItem(chaveSalvas) ?? "[]")); } catch {} }, [chaveSalvas]);
+  // 🔗 Abriu pelo link de uma montagem (ex.: o link que vai no WhatsApp)? Volta igualzinho.
+  useEffect(() => {
+    const salva = lerMontagem(new URLSearchParams(window.location.search).get("montagem"));
+    if (!salva || !m.bases.some((b) => b.id === salva.baseId)) return;
+    setE(salva); setVariosNomes(!!salva.nomes?.length); // eslint-disable-line react-hooks/set-state-in-effect
+    setAviso("🔗 Esta é a montagem do link. Pode mudar o que quiser.");
+  }, [m]);
+  // 🧊 Quem cuida da loja (logado no painel) pode baixar o arquivo 3D daqui
+  const [daLoja, setDaLoja] = useState(false);
+  const [gerando, setGerando] = useState(false);
+  // Barra fixa de baixo no celular: avisa os botões flutuantes (sacola, WhatsApp) para subirem
+  const temBarra = !!e.baseId;
+  useEffect(() => {
+    document.documentElement.style.setProperty("--barra-inferior", temBarra ? "5.5rem" : "0px");
+    return () => { document.documentElement.style.removeProperty("--barra-inferior"); };
+  }, [temBarra]);
+  useEffect(() => { supabaseNavegador().auth.getSession().then(({ data }: { data: { session: unknown } }) => setDaLoja(!!data.session)).catch(() => {}); }, []);
   const guardarSalvas = (l: Salva[]) => { setSalvas(l); try { localStorage.setItem(chaveSalvas, JSON.stringify(l)); } catch {} };
 
   const escolhaFinal = { ...e, nomes: variosNomes ? e.nomes : [] };
@@ -231,7 +249,8 @@ export default function MontadorClicker({ m, loja }: { m: Montador; loja: { slug
       opcao: o.nomes.length ? "Lembrancinhas com nome" : "Clicker montado",
       cor: nomeCor(e.corBase) || null, tamanho: null,
       preco: unit, quantidade: o.qtd, prazo: o.sobEncomenda ? "sob encomenda" : null, foto: e.foto ?? base!.foto ?? null,
-      observacao: [o.linhas.map((l) => `${l.codigo} ${l.nome}${l.cor ? ` (${l.cor})` : ""} ${l.qtd}x`).join(" + "), ...extras(), o.desconto ? `desconto ${o.pct}%` : ""].filter(Boolean).join(" · "),
+      observacao: [o.linhas.map((l) => `${l.codigo} ${l.nome}${l.cor ? ` (${l.cor})` : ""} ${l.qtd}x`).join(" + "), ...extras(), o.desconto ? `desconto ${o.pct}%` : ""].filter(Boolean).join("\n"),
+      clicker: escolhaFinal,
     });
     window.dispatchEvent(new Event("abrir-carrinho"));
     setAviso("🛒 Foi para a sacola! Quer montar outro? É só mudar as escolhas.");
@@ -240,8 +259,20 @@ export default function MontadorClicker({ m, loja }: { m: Montador; loja: { slug
     const f = faltando(); if (f) return setAviso(f);
     const msg = [`Olá! Quero este clicker (${m.marca}):`, ...(o.kit ? [`Kit: ${o.kit.nome}`] : []),
       ...o.linhas.map((l) => `• ${l.codigo} ${l.nome}${l.cor ? ` · ${l.cor}` : ""} · ${l.qtd}x`), "", "📋 Ficha:", ...extras(),
-      ...(o.desconto ? [`Desconto (${o.pct}%): -${formatarPreco(o.desconto)}`] : []), `Total estimado: ${formatarPreco(o.total)}`].join("\n");
+      ...(o.desconto ? [`Desconto (${o.pct}%): -${formatarPreco(o.desconto)}`] : []), `Total estimado: ${formatarPreco(o.total)}`, "", `🔗 Ver a montagem: ${linkMontagem()}`].join("\n");
     window.open(linkWhatsApp(loja.whatsapp, msg), "_blank");
+  }
+  const linkMontagem = () => `${window.location.origin}/${loja.slug}/clickers?montagem=${codificarMontagem(escolhaFinal)}`;
+  async function baixar3mf() {
+    const f = faltando(); if (f) return setAviso(f);
+    setGerando(true); setAviso("🧊 Gerando o arquivo 3D... (pode levar alguns segundos)");
+    try {
+      const { gerar3mf, baixarArquivo } = await import("@/lib/clicker3mf");
+      const r = await gerar3mf(m, escolhaFinal, ficha());
+      baixarArquivo(r.arquivo, r.nome);
+      setAviso(`✅ Arquivo 3D baixado (${r.pecas} peças).${r.avisos.length ? ` ${r.avisos.join(" ")}` : ""}`);
+    } catch (err) { setAviso(`Não deu para gerar o arquivo 3D: ${err instanceof Error ? err.message : "erro"}`); }
+    setGerando(false);
   }
   function pedirSurpresa() {
     adicionarAoCarrinho(loja.slug, {
@@ -313,6 +344,23 @@ export default function MontadorClicker({ m, loja }: { m: Montador; loja: { slug
     <>
       <div className="grid grid-cols-1 gap-4 text-stone-900 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-4">
+          {/* 🧭 Como funciona: 3 passos, com o que já foi feito marcado */}
+          <ol className="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
+            {[
+              { t: "Escolha o tipo", ok: !!base, alvo: "passo-tipo" },
+              { t: "Personalize", ok: !!base && !faltando(), alvo: "passo-personalizar" },
+              { t: "Envie o pedido", ok: false, alvo: "passo-previa" },
+            ].map((x, i) => (
+              <li key={x.t}>
+                <button type="button" onClick={() => document.getElementById(x.alvo)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-white px-2 py-2 font-semibold shadow-sm ring-1 ring-black/5"
+                  style={x.ok ? { color: cor } : undefined}>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs text-white" style={{ background: x.ok ? "#16a34a" : cor }}>{x.ok ? "✓" : i + 1}</span>
+                  {x.t}
+                </button>
+              </li>
+            ))}
+          </ol>
           {salvas.length > 0 && (
             <section className={passo}>
               <h2 className="mb-2 font-bold">💾 Suas montagens salvas</h2>
@@ -373,7 +421,7 @@ export default function MontadorClicker({ m, loja }: { m: Montador; loja: { slug
           )}
 
           {/* 1) Tipo de clicker */}
-          <section className={passo}>
+          <section className={`${passo} scroll-mt-4`} id="passo-tipo">
             {titulo(num(), "Que tipo de clicker?")}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {bases.map((b) => {
@@ -399,6 +447,7 @@ export default function MontadorClicker({ m, loja }: { m: Montador; loja: { slug
               {bases.length === 0 && <p className="col-span-full text-sm opacity-60">Em breve! 😊</p>}
             </div>
           </section>
+          <div id="passo-personalizar" className="-mt-4 scroll-mt-4" />
 
           {base && modo === "blocos" && m.lembrancinhas && letraCap && (
             <div className="grid grid-cols-2 gap-2 text-sm">
@@ -789,17 +838,40 @@ export default function MontadorClicker({ m, loja }: { m: Montador; loja: { slug
               </details>
             )}
             {aviso && <p className="mt-2 rounded-xl bg-amber-50 p-2 text-sm text-amber-900">{aviso}</p>}
-            <button type="button" onClick={adicionar} className="mt-3 w-full rounded-2xl p-3 font-bold text-white shadow" style={{ background: cor }}>🛒 Adicionar à sacola</button>
-            {loja.whatsapp && <button type="button" onClick={whatsapp} className="mt-2 w-full rounded-2xl bg-[#25D366] p-3 font-bold text-white">📲 Pedir direto no WhatsApp</button>}
+            <button type="button" onClick={adicionar} className="mt-3 w-full rounded-2xl p-3 font-bold text-white shadow" style={{ background: cor }}>
+              🛒 Adicionar à sacola
+              <span className="block text-xs font-normal opacity-90">Você finaliza depois, junto com outros produtos</span>
+            </button>
+            {loja.whatsapp && (
+              <button type="button" onClick={whatsapp} className="mt-2 w-full rounded-2xl bg-[#25D366] p-3 font-bold text-white">
+                📲 Pedir só este no WhatsApp
+                <span className="block text-xs font-normal opacity-90">Abre a conversa com a ficha e a prévia prontas</span>
+              </button>
+            )}
+            {daLoja && (
+              <button type="button" onClick={baixar3mf} disabled={gerando} className="mt-2 w-full rounded-2xl border-2 border-dashed p-2 text-sm font-semibold disabled:opacity-50" title="Só aparece para quem está logado no painel">
+                {gerando ? "🧊 Gerando..." : "🧊 Baixar arquivo 3D (.3mf) — só a loja vê"}
+              </button>
+            )}
             {m.prazo && <p className="mt-2 text-center text-xs opacity-60">⏳ {m.prazo}</p>}
           </section>
           {m.aviso && <p className="rounded-2xl bg-amber-50 p-3 text-xs text-amber-900">⚠️ {m.aviso}</p>}
         </aside>
 
         {base && (
-          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-white/95 p-3 backdrop-blur lg:hidden">
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 p-3 backdrop-blur lg:hidden">
+            {aviso && <p className="mb-2 rounded-xl bg-amber-50 px-2 py-1 text-xs text-amber-900">{aviso}</p>}
+            <div className="flex items-center gap-3">
+            {/* mini prévia: no celular a prévia grande fica lá embaixo — esta acompanha cada mudança */}
+            {(modo !== "blocos" || teclasDaPrevia.length > 0) && (
+              <button type="button" aria-label="Ver a prévia grande" onClick={() => document.getElementById("passo-previa")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-100">
+                <PreviaClicker {...propsDaPrevia(base, e, teclasDaPrevia)} layout={variosNomes ? "fileira" : e.layout} largura={72} rotulo="Mini prévia" />
+              </button>
+            )}
             <span className="flex-1 text-sm">Total <b className="text-lg" style={{ color: cor }}>{formatarPreco(o.total)}</b>{descontoQtd(m, o.qtd) ? <span className="ml-1 text-xs text-green-700">-{o.pct}%</span> : null}</span>
             <button type="button" onClick={adicionar} className="rounded-xl px-4 py-2.5 font-bold text-white" style={{ background: cor }}>🛒 Adicionar</button>
+            </div>
           </div>
         )}
       </div>

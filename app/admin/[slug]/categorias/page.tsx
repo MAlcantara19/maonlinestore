@@ -8,6 +8,10 @@
 //   3. Decoração ...
 // Na loja e no menu elas também aparecem em ordem alfabética.
 //
+// 🔎 REPETIDAS: avisa quando duas categorias têm o mesmo nome (ou quase:
+// maiúscula, acento, plural) e junta as duas com um toque — os produtos
+// e as subcategorias passam para a que fica e a outra é apagada.
+//
 // COLEÇÕES: ordem escolhida por vocês, com ▲ ▼ (os números se ajeitam
 // sozinhos, nunca repetem) ou o botão "Ordenar A–Z".
 // =====================================================================
@@ -110,6 +114,28 @@ function Conteudo() {
     setColecoes(colecoes.map((c) => (c.id === id ? { ...c, [campo]: valor } : c)));
 
   const principais = categorias.filter((c) => !c.parent_id);
+  // 🔎 Possíveis repetidas: mesmo nome sem acento/maiúscula/plural
+  const chaveNome = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map((w) => w.replace(/(oes|aes|es|s)$/, "")).join(" ");
+  const caminho = (c: Categoria) => { const pai = categorias.find((x) => x.id === c.parent_id); return pai ? `${pai.nome} › ${c.nome}` : c.nome; };
+  const repetidas = [...categorias.reduce((m, c) => m.set(chaveNome(c.nome), [...(m.get(chaveNome(c.nome)) ?? []), c]), new Map<string, Categoria[]>()).values()].filter((g) => g.length > 1);
+  // Junta "de" dentro de "para": produtos, subcategorias e depois apaga "de"
+  async function juntar(de: Categoria, para: Categoria) {
+    if (!loja || !confirm(`Juntar “${caminho(de)}” em “${caminho(para)}”?\n\nOs produtos de “${caminho(de)}” passam para “${caminho(para)}” e “${caminho(de)}” é apagada.`)) return;
+    const sb = supabase();
+    const { data: ligados } = await sb.from("produtos_categorias").select("produto_id").eq("categoria_id", de.id);
+    const ids = ((ligados ?? []) as { produto_id: string }[]).map((x) => x.produto_id);
+    if (ids.length) {
+      const r = await sb.from("produtos_categorias").upsert(ids.map((id) => ({ produto_id: id, categoria_id: para.id })), { ignoreDuplicates: true });
+      if (r.error) return avisar(`Erro: ${r.error.message}`);
+    }
+    const r1 = await sb.from("produtos").update({ categoria_id: para.id }).eq("loja_id", loja.id).eq("categoria_id", de.id);
+    if (r1.error) return avisar(`Erro: ${r1.error.message}`);
+    if (para.id !== de.parent_id) await sb.from("categorias").update({ parent_id: para.parent_id ? para.parent_id : para.id }).eq("parent_id", de.id);
+    await sb.from("produtos_categorias").delete().eq("categoria_id", de.id);
+    const r2 = await sb.from("categorias").delete().eq("id", de.id);
+    avisar(r2.error ? `Erro: ${r2.error.message}` : `✓ Juntadas! Tudo de “${de.nome}” agora está em “${caminho(para)}”.`);
+    recarregar(loja);
+  }
   const celula = "rounded-lg border bg-white px-2 py-1.5 text-sm";
   const botao = "rounded-lg border px-3 py-1.5 text-sm";
 
@@ -144,6 +170,24 @@ function Conteudo() {
     <>
       <AbasLoja slug={slug} nome={loja.nome} cor={cor} />
       {aviso && <p className="fixed inset-x-0 top-4 z-50 mx-auto w-fit rounded-full bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">{aviso}</p>}
+
+      {repetidas.length > 0 && (
+        <Bloco titulo={`🔎 Categorias que parecem repetidas (${repetidas.length})`}>
+          <p className="text-xs opacity-70">Nomes iguais (ou quase) confundem o cliente no menu. Se for a mesma coisa, junte: os produtos vão para a que ficar. Se for de propósito (ex.: “Pets” dentro de Chaveiros e “Pets” separada), pode deixar — ou renomeie uma delas (ex.: “Chaveiros de pets”).</p>
+          {repetidas.map((g) => (
+            <div key={g.map((c) => c.id).join()} className="rounded-xl border-l-4 border-amber-400 bg-amber-50 p-3 text-sm text-stone-900">
+              <b>{g.map(caminho).join("  ·  ")}</b>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {g.flatMap((de) => g.filter((para) => para.id !== de.id).map((para) => (
+                  <button key={`${de.id}>${para.id}`} type="button" className="rounded-full border bg-white px-3 py-1 text-xs" onClick={() => juntar(de, para)}>
+                    Juntar “{caminho(de)}” → em “{caminho(para)}”
+                  </button>
+                )))}
+              </div>
+            </div>
+          ))}
+        </Bloco>
+      )}
 
       <Bloco titulo="🗂️ Categorias e subcategorias (ordem alfabética automática) · borda azul">
         {principais.map((c, i) => (
