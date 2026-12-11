@@ -1,0 +1,15 @@
+att 37 ma online store - correções do cashback e dos envios de arquivo
+=====================================================================
+SÓ 1 PASSO NO BANCO:
+  Supabase DA LOJA → SQL Editor → rode
+  supabase/atualizacao-37-correcoes-cashback-e-envios.sql
+  (precisa da 36 antes; para conferir rode supabase/VER-ULTIMA-ATUALIZACAO.sql)
+
+O QUE CORRIGE
+  💰 Pedido cancelado: o cashback que o cliente usou volta para o saldo dele,
+     e o cashback ganho naquele pedido (compra, avaliação, indicação) sai.
+  🤝 Ninguém ganha cashback indicando a si mesmo.
+  💰 Cashback só pode ser usado em pedido (não em orçamento, teste ou cancelado).
+  📸 Fotos/arquivos mandados pelo cliente (orçamento e avaliação): só aceita
+     foto e arquivo 3D (jpg, png, webp, heic, stl, 3mf, obj, step).
+     Antes dava para mandar qualquer arquivo para o armazenamento da loja.
