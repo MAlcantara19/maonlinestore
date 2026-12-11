@@ -1,0 +1,28 @@
+-- =====================================================================
+-- QUAL FOI A ÚLTIMA ATUALIZAÇÃO RODADA NA LOJA? (só LÊ, não muda nada)
+-- Cole no SQL Editor do Supabase DA LOJA e clique em Run.
+-- Cada linha diz se a atualização está no banco (✅) ou falta (❌).
+-- A "próxima a rodar" é a primeira ❌ da lista.
+-- =====================================================================
+with checagem(atualizacao, ok) as (values
+  (20, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'produtos' and column_name = 'promocao_pct')),
+  (21, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'variacoes' and column_name = 'estoque')),
+  (22, exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'criar_loja')),
+  (23, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pedidos' and column_name = 'cliente_whatsapp')),
+  (24, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'calculadora_3d')),
+  (25, exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'movimentacoes')),
+  (26, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pedidos' and column_name = 'pagamento_status')),
+  (27, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'meta_mensal')),
+  (28, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'desconto_pix')),
+  (29, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pedidos' and column_name = 'fotos_producao')),
+  (30, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'presente')),
+  (31, exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'push_inscricoes')),
+  (32, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'contagem_ate')),
+  (33, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'buscas' and column_name = 'resultados')),
+  (34, exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'listas_presentes'))
+)
+select atualizacao,
+       case when ok then '✅ já rodada' else '❌ falta rodar' end as situacao,
+       'supabase/atualizacao-' || lpad(atualizacao::text, 2, '0') || '-...sql' as arquivo
+from checagem
+order by atualizacao;

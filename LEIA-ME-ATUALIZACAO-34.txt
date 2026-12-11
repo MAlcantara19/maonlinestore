@@ -40,3 +40,11 @@ LOJA MAIS FÁCIL PARA QUEM NÃO TEM PRÁTICA
   - Campos com letra maior no celular (o iPhone não dá zoom sozinho)
   - Contorno visível para quem navega pelo teclado
   - Painel: atalhos "➕ Novo produto · 🧾 Ver pedidos · 🎄 Fazer catálogo"
+
+DEPOIS DA 34 — SEGURANÇA (Next.js 16.5.1) E "QUAL SQL FALTA?"
+  - Next.js foi para 16.5.1 (corrige 7 falhas de segurança). Se copiar os
+    arquivos para outra pasta, rode "npm install" depois.
+  - Não lembra quais SQL já rodou? Supabase DA LOJA → SQL Editor → rode
+    supabase/VER-ULTIMA-ATUALIZACAO.sql (só lê, não muda nada). Ele mostra
+    da 20 à 34 o que "✅ já rodou" e o que "❌ falta". Rode em ordem a partir
+    da primeira ❌.
