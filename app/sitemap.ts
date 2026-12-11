@@ -6,6 +6,7 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { SITE } from "@/lib/config";
+import { PUBLICOS } from "@/lib/presentePara";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection(); // sempre com os dados atuais
@@ -25,7 +26,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       supabase.from("colecoes").select("id, loja_id").eq("ativa", true),
     ]);
     const slugDe = new Map((lojas ?? []).map((l: { id: string; slug: string }) => [l.id, l.slug]));
-    (lojas ?? []).forEach((l: { slug: string }) => paginas.push({ url: `${base}/${l.slug}`, changeFrequency: "daily", priority: 0.9 }));
+    (lojas ?? []).forEach((l: { slug: string }) => {
+      paginas.push({ url: `${base}/${l.slug}`, changeFrequency: "daily", priority: 0.9 });
+      // 🎁 "Presente para..." e páginas da loja (atualização 36)
+      paginas.push({ url: `${base}/${l.slug}/presente-para`, changeFrequency: "weekly", priority: 0.7 });
+      PUBLICOS.forEach((pb) => paginas.push({ url: `${base}/${l.slug}/presente-para/${pb.id}`, changeFrequency: "weekly", priority: 0.7 }));
+      ["orcamento", "como-e-feito", "indique"].forEach((pg) => paginas.push({ url: `${base}/${l.slug}/${pg}`, changeFrequency: "monthly", priority: 0.5 }));
+    });
     (produtos ?? []).forEach((p: { id: string; loja_id: string; atualizado_em: string | null; criado_em: string }) => {
       const slug = slugDe.get(p.loja_id);
       if (slug) paginas.push({ url: `${base}/${slug}/p/${p.id}`, lastModified: p.atualizado_em ?? p.criado_em, priority: 0.7 });

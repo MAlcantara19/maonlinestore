@@ -19,8 +19,9 @@ import type { Loja } from "@/lib/tipos";
 import Magnetico from "@/components/Magnetico";
 import { registrarEvento } from "@/lib/eventos";
 import { IconeTelefone } from "@/components/Icones";
+import CompreJunto from "@/components/CompreJunto";
 
-type Cupom = { codigo: string; tipo: "porcentagem" | "valor"; valor: number; minimo: number | null };
+type Cupom = { codigo: string; tipo: "porcentagem" | "valor"; valor: number; minimo: number | null; so_clicker?: boolean | null; primeira?: boolean | null };
 
 export default function Carrinho({ loja }: { loja: Loja }) {
   const todos = usarCarrinho(loja.slug);
@@ -35,6 +36,19 @@ export default function Carrinho({ loja }: { loja: Loja }) {
   const [textoCupom, setTextoCupom] = useState("");
   const [cupom, setCupom] = useState<Cupom | null>(null);
   const [avisoCupom, setAvisoCupom] = useState("");
+  // 🎁 Primeira compra (pelo WhatsApp): vale o MAIOR entre cupom e boas-vindas (não somam)
+  const [primeira, setPrimeira] = useState(false);
+  const [indicadoPor, setIndicadoPor] = useState<string | null>(null);
+  // 💰 Cashback, 🚚 frete grátis e 🤝 desconto do amigo indicado (atualização 36; sem ela, nada muda)
+  const [extras, setExtras] = useState<{ freteGratis: number | null; indicadoPct: number | null; cashbackPct: number }>({ freteGratis: null, indicadoPct: null, cashbackPct: 0 });
+  const [saldo, setSaldo] = useState(0);
+  const [usarSaldo, setUsarSaldo] = useState(false);
+  useEffect(() => {
+    supabaseNavegador().from("lojas").select("frete_gratis_acima, indicado_pct, cashback_pct").eq("id", loja.id).maybeSingle()
+      .then(({ data, error }: { data: { frete_gratis_acima: number | null; indicado_pct: number | null; cashback_pct: number | null } | null; error: unknown }) => {
+        if (!error && data) setExtras({ freteGratis: data.frete_gratis_acima != null ? Number(data.frete_gratis_acima) : null, indicadoPct: data.indicado_pct, cashbackPct: Number(data.cashback_pct ?? 0) });
+      }, () => {});
+  }, [loja.id]);
   const [enviando, setEnviando] = useState(false);
   const [aviao, setAviao] = useState(false); // ✈️ animação do envio
 
@@ -63,24 +77,28 @@ export default function Carrinho({ loja }: { loja: Loja }) {
   // Contas (os itens "sob consulta" ficam fora do total)
   const subtotal = itens.reduce((s, i) => s + (i.preco ?? 0) * i.quantidade, 0);
   const temSobConsulta = itens.some((i) => i.preco == null);
-  const cupomVale = cupom && (!cupom.minimo || subtotal >= Number(cupom.minimo));
+  // 🖐️ Cupom "só clicker": todos os itens precisam ser clickers montados
+  const soClickers = itens.length > 0 && itens.every((i) => i.chave.startsWith("clicker|"));
+  const cupomVale = cupom && (!cupom.minimo || subtotal >= Number(cupom.minimo)) && (!cupom.so_clicker || soClickers) && (!cupom.primeira || primeira);
   const descontoCupom = cupom && cupomVale
     ? Math.min(subtotal, cupom.tipo === "porcentagem" ? (subtotal * Number(cupom.valor)) / 100 : Number(cupom.valor))
     : 0;
-  // 🎁 Primeira compra (pelo WhatsApp): vale o MAIOR entre cupom e boas-vindas (não somam)
-  const [primeira, setPrimeira] = useState(false);
-  const descontoBoasVindas = primeira && loja.boas_vindas_pct ? Math.round(subtotal * loja.boas_vindas_pct) / 100 : 0;
+  // Primeira compra: vale o maior entre boas-vindas e o desconto de quem veio indicado
+  const pctPrimeira = Math.max(loja.boas_vindas_pct ?? 0, indicadoPor && extras.indicadoPct ? extras.indicadoPct : 0);
+  const descontoBoasVindas = primeira && pctPrimeira ? Math.round(subtotal * pctPrimeira) / 100 : 0;
   const usaBoasVindas = descontoBoasVindas > descontoCupom;
   const desconto = Math.max(descontoCupom, descontoBoasVindas);
+  const cashbackUsado = usarSaldo ? Math.min(saldo, Math.max(0, subtotal - desconto)) : 0;
   // Entrega/frete (opções cadastradas pela loja)
   const fretes = loja.fretes ?? [];
   const [entrega, setEntrega] = useState("");
   const freteEscolhido = fretes.find((f) => f.nome === entrega);
-  const valorFrete = freteEscolhido ? Number(freteEscolhido.valor) || 0 : 0;
+  // 🚚 Frete grátis acima de um valor (se a loja ligou)
+  const freteGratis = extras.freteGratis != null && subtotal - desconto >= extras.freteGratis;
+  const valorFrete = freteEscolhido && !freteGratis ? Number(freteEscolhido.valor) || 0 : 0;
   const [avisoEntrega, setAvisoEntrega] = useState(false);
   const [telefone, setTelefone] = useState(""); // WhatsApp do cliente (para os avisos do pedido)
   const [aniversario, setAniversario] = useState(""); // dd/mm (opcional)
-  const [indicadoPor, setIndicadoPor] = useState<string | null>(null);
   useEffect(() => {
     try { setAniversario(localStorage.getItem("meu-aniversario") ?? ""); setIndicadoPor(localStorage.getItem(`indicacao:${loja.slug}`)); } catch {}
   }, [loja.slug]);
@@ -92,7 +110,7 @@ export default function Carrinho({ loja }: { loja: Loja }) {
   const [semPreco, setSemPreco] = useState(false);
   const [querCartao, setQuerCartao] = useState(false);
   const valorPresente = presente && loja.presente?.ativo ? Number(loja.presente.preco) || 0 : 0;
-  const total = subtotal - desconto + valorFrete + valorPresente;
+  const total = subtotal - desconto - cashbackUsado + valorFrete + valorPresente;
   // Itens que vão no pedido (com a embalagem, se escolhida)
   const comEmbalagem = presente && !!loja.presente?.ativo;
   const itensEnvio: ItemCarrinho[] = comEmbalagem
@@ -106,12 +124,21 @@ export default function Carrinho({ loja }: { loja: Loja }) {
   const totalPix = loja.desconto_pix ? Math.round((subtotal - desconto) * (100 - loja.desconto_pix)) / 100 + valorFrete : null;
   useEffect(() => {
     const tel = telefone.replace(/\D/g, "");
-    if (!loja.boas_vindas_pct || tel.length < 10) { setPrimeira(false); return; }
+    if ((!loja.boas_vindas_pct && !cupom?.primeira && !(indicadoPor && extras.indicadoPct)) || tel.length < 10) { setPrimeira(false); return; }
     const t = setTimeout(() => {
       supabaseNavegador().rpc("primeira_compra", { p_slug: loja.slug, p_telefone: tel }).then(({ data }: { data: boolean | null }) => setPrimeira(!!data), () => setPrimeira(false));
     }, 500);
     return () => clearTimeout(t);
-  }, [telefone, loja.boas_vindas_pct, loja.slug]);
+  }, [telefone, loja.boas_vindas_pct, loja.slug, cupom?.primeira, indicadoPor, extras.indicadoPct]);
+  // 💰 Saldo de cashback deste WhatsApp
+  useEffect(() => {
+    const tel = telefone.replace(/\D/g, "");
+    if (tel.length < 10) { setSaldo(0); return; }
+    const t = setTimeout(() => {
+      supabaseNavegador().rpc("saldo_cashback", { p_slug: loja.slug, p_telefone: tel }).then(({ data, error }: { data: number | null; error: unknown }) => setSaldo(error ? 0 : Number(data ?? 0)), () => setSaldo(0));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [telefone, loja.slug]);
   // ⭐ Fidelidade: quanto falta para o próximo prêmio (só a porcentagem)
   const [fidelidade, setFidelidade] = useState<{ progresso: number; premio: number } | null>(null);
   useEffect(() => {
@@ -131,7 +158,9 @@ export default function Carrinho({ loja }: { loja: Loja }) {
     const achado = (r as Cupom[] | null)?.[0];
     if (!achado) { setCupom(null); setAvisoCupom("Cupom inválido ou vencido 😕"); return; }
     setCupom(achado);
-    setAvisoCupom(achado.minimo && subtotal < Number(achado.minimo) ? `Vale para compras a partir de ${formatarPreco(Number(achado.minimo))}` : "✓ Cupom aplicado!");
+    setAvisoCupom(achado.minimo && subtotal < Number(achado.minimo) ? `Vale para compras a partir de ${formatarPreco(Number(achado.minimo))}`
+      : achado.so_clicker && !soClickers ? "🖐️ Este cupom vale só para pedidos que tenham apenas clickers montados."
+      : achado.primeira ? "✓ Cupom de primeira compra! Preencha seu WhatsApp para confirmar." : "✓ Cupom aplicado!");
   }
 
   async function enviar(tipo: "pedido" | "orcamento") {
@@ -160,6 +189,8 @@ export default function Carrinho({ loja }: { loja: Loja }) {
       codigo = (r as string) ?? null;
     } catch {}
     // 🔔 Avisa no celular de quem cuida da loja (notificação push)
+    // 💰 Desconta o cashback usado (o banco confere o saldo)
+    if (codigo && cashbackUsado > 0) await supabaseNavegador().rpc("usar_cashback", { p_codigo: codigo, p_valor: cashbackUsado }).then(() => {}, () => {});
     if (codigo) fetch("/api/push/pedido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo }), keepalive: true }).catch(() => {});
 
     // Estatísticas: o pedido entra no histórico com o código e o nome que a pessoa digitou
@@ -178,7 +209,8 @@ export default function Carrinho({ loja }: { loja: Loja }) {
     // 2) Monta a mensagem bonita e abre o WhatsApp da loja
     const mensagem = montarMensagem({
       tipo, loja: loja.nome, codigo, nome, itens: itensEnvio, subtotal: subtotal + valorPresente, desconto, cupom: !usaBoasVindas && cupomVale ? cupom!.codigo : null,
-      boasVindas: usaBoasVindas ? { pct: loja.boas_vindas_pct!, valor: descontoBoasVindas } : null,
+      boasVindas: usaBoasVindas ? { pct: pctPrimeira, valor: descontoBoasVindas } : null,
+      cashback: cashbackUsado || null,
       pix: totalPix != null ? { pct: loja.desconto_pix!, valor: totalPix } : null,
       total, temSobConsulta, data, urgente, linkAcompanhar: codigo ? `${window.location.origin}/pedido/${codigo}` : null,
       entrega: freteEscolhido?.nome ?? null, frete: freteEscolhido ? valorFrete : null,
@@ -256,6 +288,8 @@ export default function Carrinho({ loja }: { loja: Loja }) {
           <button type="button" onClick={aplicarCupom} className="texto-cor borda-cor shrink-0 rounded-lg border px-4 text-sm font-semibold" style={{ borderColor: cor, color: cor }}>Aplicar</button>
         </div>
         {avisoCupom && <p className={`mt-1 text-xs ${avisoCupom.startsWith("✓") ? "text-green-700" : "text-red-600"}`}>{avisoCupom}</p>}
+        {cupom && !cupomVale && cupom.so_clicker && !soClickers && <p className="mt-1 text-xs text-amber-700">🖐️ O cupom {cupom.codigo} vale só com clickers no carrinho (desmarque os outros itens para usar).</p>}
+        {cupom && !cupomVale && cupom.primeira && !primeira && telefone.replace(/\D/g, "").length >= 10 && <p className="mt-1 text-xs text-amber-700">O cupom {cupom.codigo} é só para a primeira compra deste WhatsApp.</p>}
       </div>
 
       {/* Valores */}
@@ -270,6 +304,15 @@ export default function Carrinho({ loja }: { loja: Loja }) {
           </>
         )}
         {valorPresente > 0 && <p className="flex justify-between text-sm"><span>🎁 Embalagem de presente</span><span>{formatarPreco(valorPresente)}</span></p>}
+        <CompreJunto lojaId={loja.id} slug={loja.slug} cor={cor} noCarrinho={todos.map((i) => i.produtoId)} />
+        {cashbackUsado > 0 && <p className="flex justify-between text-green-700"><span>💰 Cashback usado</span><span>− {formatarPreco(cashbackUsado)}</span></p>}
+        {freteEscolhido && freteGratis && <p className="flex justify-between text-green-700"><span>🚚 Frete</span><span>grátis 🎉</span></p>}
+        {extras.freteGratis != null && !freteGratis && subtotal > 0 && (
+          <div className="my-1 text-xs">
+            <p>🚚 Faltam <b>{formatarPreco(extras.freteGratis - (subtotal - desconto))}</b> para o <b>frete grátis</b>!</p>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-black/10"><div className="h-full rounded-full" style={{ width: `${Math.min(100, ((subtotal - desconto) / extras.freteGratis) * 100)}%`, background: cor }} /></div>
+          </div>
+        )}
         <p className="flex justify-between text-lg font-bold"><span>Total estimado</span><span className="texto-cor" style={{ color: cor }}>{formatarPreco(total)}</span></p>
         {temSobConsulta && <p className="text-right text-xs opacity-70">+ itens sob consulta</p>}
         {/* Cartão × Pix */}
@@ -289,6 +332,13 @@ export default function Carrinho({ loja }: { loja: Loja }) {
         </label>
         <label className="block text-sm font-semibold">📲 Seu WhatsApp <span className="font-normal opacity-60">(opcional — para receber o andamento do pedido)</span>
           <input type="tel" inputMode="tel" className={`${campo} mt-1`} value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(24) 99999-9999" autoComplete="tel" />
+          {saldo > 0 && (
+            <label className="mt-2 flex items-center gap-2 rounded-xl bg-green-50 p-2 text-sm font-normal text-green-900">
+              <input type="checkbox" checked={usarSaldo} onChange={(e) => setUsarSaldo(e.target.checked)} className="h-5 w-5" />
+              <span>💰 Você tem <b>{formatarPreco(saldo)}</b> de cashback. Usar agora?</span>
+            </label>
+          )}
+          {extras.cashbackPct > 0 && <span className="mt-1 block text-xs font-normal opacity-70">💰 Esta compra te devolve {extras.cashbackPct}% em cashback quando for entregue.</span>}
           {loja.boas_vindas_pct && !primeira && <span className="mt-1 block text-xs font-normal text-green-700">🎁 Primeira compra aqui? Coloque seu WhatsApp e ganhe {loja.boas_vindas_pct}% de desconto!</span>}
           {loja.aniversario_pct && (
             <span className="mt-2 flex items-center gap-2 text-xs font-normal">🎂 Seu aniversário (opcional — ganha {loja.aniversario_pct}% no mês):

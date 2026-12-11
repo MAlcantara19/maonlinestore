@@ -23,6 +23,7 @@ import IconeInstagram from "@/components/IconeInstagram";
 import CupomDoLink from "@/components/CupomDoLink";
 import LojaAbertaAgora from "@/components/LojaAbertaAgora";
 import FaixaContagem from "@/components/FaixaContagem";
+import AtalhoMontador from "@/components/AtalhoMontador";
 
 export default function LayoutDaLoja({ loja, menu, children }: { loja: Loja; menu: ItemMenu[]; children: ReactNode }) {
   const cor = loja.cor ?? "#333";
@@ -42,6 +43,7 @@ export default function LayoutDaLoja({ loja, menu, children }: { loja: Loja; men
         <main className="min-w-0 flex-1 px-4 pt-4 pb-10 lg:px-0">
           <FaixaContagem lojaId={loja.id} cor={cor} />
           <LojaAbertaAgora lojaId={loja.id} />
+          <AtalhoMontador slug={loja.slug} cor={cor} jeito="banner" />
           {/* Telas menores: "Como funciona o pedido" recolhível */}
           {loja.aviso_pedido && (
             <details className="mt-2 rounded-xl border p-3 text-sm xl:hidden" style={{ borderColor: `${cor}55`, background: fundoSuave }}>

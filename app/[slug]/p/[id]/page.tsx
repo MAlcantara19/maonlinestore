@@ -4,6 +4,7 @@
 // e a pessoa cai direto nele — e o link aparece com FOTO e PREÇO na
 // prévia da conversa (generateMetadata, logo abaixo).
 // =====================================================================
+import ReguaTamanho from "@/components/ReguaTamanho";
 import VendoAgora from "@/components/VendoAgora";
 import ProvadorCores from "@/components/ProvadorCores";
 import CarregarFontes from "@/components/CarregarFontes";
@@ -58,7 +59,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${produto.nome} · ${loja.nome}`,
     description: descricao,
-    openGraph: { title: `${produto.nome} · ${loja.nome}`, description: descricao, images: foto ? [foto.url] : undefined },
+    openGraph: { title: `${produto.nome} · ${loja.nome}`, description: descricao, images: foto ? [foto.url] : undefined, type: "website", locale: "pt_BR", siteName: loja.nome },
+    alternates: { canonical: `/${slug}/p/${id}` },
+    twitter: { card: "summary_large_image", title: `${produto.nome} · ${loja.nome}`, description: descricao, images: foto ? [foto.url] : undefined },
   };
 }
 
@@ -111,6 +114,8 @@ async function ConteudoDoProduto({ params }: Props) {
     // LayoutDaLoja: banner, menu lateral e painel direito (iguais aos da loja)
     <LayoutDaLoja loja={loja} menu={menu}>
       <RegistrarVisita slug={slug} produtoId={produto.id} />
+      {/* 🔎 Ficha do produto para o Google (preço, foto, estoque, nota) */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: fichaGoogle(loja.nome, slug, produto, avaliacoes).replace(/</g, "\\u003c") }} />
         {/* ← Caminho de volta bem visível (para quem se perde fácil) */}
         <nav aria-label="Caminho" className="mt-3 flex flex-wrap items-center gap-1 text-sm">
           <Link href={`/${slug}`} className="clicavel inline-flex min-h-10 items-center gap-1 rounded-full border bg-white/80 px-3 py-1.5 font-semibold text-stone-900" style={{ borderColor: `${cor}55` }}>← Voltar para a loja</Link>
@@ -154,6 +159,7 @@ async function ConteudoDoProduto({ params }: Props) {
             <VendoAgora produtoId={produto.id} />
             <EscolhaDoProduto produto={produto} slug={slug} cor={cor} foto={foto} sincronizarUrl whatsapp={loja.whatsapp} />
             <CalculoFrete slug={slug} regras={loja.frete_cep} cor={cor} exato={!!loja.cep_origem} itens={[{ produtoId: produto.id, quantidade: 1 }]} />
+            <ReguaTamanho produto={produto} cor={cor} />
           </div>
         </div>
         {/* 🎨 Provador de cores (produtos com "prévia da cor" ligada) */}
@@ -177,4 +183,28 @@ async function ConteudoDoProduto({ params }: Props) {
         )}
     </LayoutDaLoja>
   );
+}
+
+// 🔎 Dados estruturados (schema.org/Product): o Google pode mostrar foto,
+// preço e estrelinhas direto no resultado da busca.
+function fichaGoogle(nomeLoja: string, slug: string, produto: Produto, avaliacoes: { nome: string | null; texto: string; estrelas: number; produto_id: string | null }[]) {
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://maonlinestore.vercel.app";
+  const preco = precoMinimo(produto);
+  const fotos = produto.midias.filter((m) => m.tipo === "foto").sort((a, b) => a.ordem - b.ordem).map((m) => m.url).slice(0, 6);
+  const doProduto = avaliacoes.filter((a) => a.produto_id === produto.id);
+  const ficha: Record<string, unknown> = {
+    "@context": "https://schema.org", "@type": "Product",
+    name: produto.nome, description: (produto.descricao ?? produto.nome).slice(0, 500), image: fotos,
+    sku: produto.id, brand: { "@type": "Brand", name: nomeLoja }, url: `${base}/${slug}/p/${produto.id}`,
+  };
+  if (preco != null) ficha.offers = {
+    "@type": "Offer", priceCurrency: "BRL", price: preco.toFixed(2), url: `${base}/${slug}/p/${produto.id}`,
+    availability: produto.disponibilidade === "esgotado" ? "https://schema.org/OutOfStock" : produto.disponibilidade === "sob_encomenda" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
+    seller: { "@type": "Organization", name: nomeLoja },
+  };
+  if (doProduto.length) {
+    ficha.aggregateRating = { "@type": "AggregateRating", ratingValue: (doProduto.reduce((s, a) => s + a.estrelas, 0) / doProduto.length).toFixed(1), reviewCount: doProduto.length };
+    ficha.review = doProduto.slice(0, 5).map((a) => ({ "@type": "Review", author: { "@type": "Person", name: a.nome || "Cliente" }, reviewBody: a.texto, reviewRating: { "@type": "Rating", ratingValue: a.estrelas } }));
+  }
+  return JSON.stringify(ficha);
 }

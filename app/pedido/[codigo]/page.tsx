@@ -69,6 +69,12 @@ async function Conteudo({ params }: Props) {
   }
 
   const cor = (p.loja_cor as string) ?? "#333";
+  // ⭐ Prêmio por avaliar com foto (atualização 36; sem o SQL, fica 0)
+  let premioPct = 0;
+  if (p.status === "entregue" && extra?.loja_slug) {
+    const { data: lj, error } = await supabase.from("lojas").select("cashback_avaliacao_pct").eq("slug", extra.loja_slug).maybeSingle();
+    if (!error) premioPct = Number(lj?.cashback_avaliacao_pct ?? 0);
+  }
   const status = p.status as string;
   const indice = ETAPAS.findIndex((e) => e.valor === status);
   const itens = p.itens as Item[];
@@ -134,7 +140,7 @@ async function Conteudo({ params }: Props) {
           </div>
         )}
         {/* Entregue: pede a avaliação (uma vez) */}
-        {status === "entregue" && extra && !extra.avaliado && p.tipo !== "orcamento" && <AvaliarPedido codigo={p.codigo as string} cor={cor} />}
+        {status === "entregue" && extra && !extra.avaliado && p.tipo !== "orcamento" && <AvaliarPedido codigo={p.codigo as string} cor={cor} premioPct={premioPct} />}
 
         {/* Recado da loja */}
         {p.nota_loja ? (

@@ -13,7 +13,7 @@ import { supabaseNavegador } from "@/lib/supabase-navegador";
 import { lojaPeloSlug, paraNumero, type LojaResumo } from "@/lib/admin";
 import { formatarPreco } from "@/lib/formato";
 
-type Cupom = { id: string; codigo: string; tipo: "porcentagem" | "valor"; valor: number; minimo: number | null; validade: string | null; ativo: boolean };
+type Cupom = { id: string; codigo: string; tipo: "porcentagem" | "valor"; valor: number; minimo: number | null; validade: string | null; ativo: boolean; so_clicker?: boolean | null; primeira?: boolean | null };
 
 export default function PainelCupons() {
   return <AreaAdmin>{() => <Conteudo />}</AreaAdmin>;
@@ -23,7 +23,7 @@ function Conteudo() {
   const { slug } = useParams<{ slug: string }>();
   const [loja, setLoja] = useState<LojaResumo | null>(null);
   const [cupons, setCupons] = useState<Cupom[]>([]);
-  const [novo, setNovo] = useState({ codigo: "", tipo: "porcentagem" as Cupom["tipo"], valor: "", minimo: "", validade: "" });
+  const [novo, setNovo] = useState({ codigo: "", tipo: "porcentagem" as Cupom["tipo"], valor: "", minimo: "", validade: "", soClicker: false, primeira: false });
   const [aviso, setAviso] = useState("");
 
   const carregar = useCallback(async (l: LojaResumo) => {
@@ -41,9 +41,11 @@ function Conteudo() {
     const { error } = await supabaseNavegador().from("cupons").insert({
       loja_id: loja.id, codigo: novo.codigo.trim().toUpperCase(), tipo: novo.tipo, valor,
       minimo: paraNumero(novo.minimo), validade: novo.validade || null,
+      // (só manda quando marcado: assim funciona mesmo antes da atualização 35)
+      ...(novo.soClicker ? { so_clicker: true } : {}), ...(novo.primeira ? { primeira: true } : {}),
     });
     if (error) return setAviso(error.message.includes("duplicate") ? "Já existe um cupom com esse código." : error.message);
-    setNovo({ codigo: "", tipo: "porcentagem", valor: "", minimo: "", validade: "" });
+    setNovo({ codigo: "", tipo: "porcentagem", valor: "", minimo: "", validade: "", soClicker: false, primeira: false });
     setAviso("✓ Cupom criado!");
     carregar(loja);
   }
@@ -75,6 +77,8 @@ function Conteudo() {
           </div>
           <input className={campo} inputMode="decimal" placeholder="Compra mínima (opcional)" value={novo.minimo} onChange={(e) => setNovo({ ...novo, minimo: e.target.value })} />
           <label className="flex items-center gap-2 text-sm">Vale até: <input type="date" className={`${campo} flex-1`} value={novo.validade} onChange={(e) => setNovo({ ...novo, validade: e.target.value })} /></label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={novo.primeira} onChange={(e) => setNovo({ ...novo, primeira: e.target.checked })} /> 🎉 Só na primeira compra (pelo WhatsApp)</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={novo.soClicker} onChange={(e) => setNovo({ ...novo, soClicker: e.target.checked })} /> 🖐️ Só para pedidos com clickers montados</label>
         </div>
         {aviso && <p className="text-sm">{aviso}</p>}
         <button type="button" onClick={criar} className="w-full rounded-xl p-3 font-semibold text-white" style={{ background: cor }}>Criar cupom</button>
@@ -90,6 +94,8 @@ function Conteudo() {
                 {c.tipo === "porcentagem" ? `${Number(c.valor)}% off` : `${formatarPreco(Number(c.valor))} off`}
                 {c.minimo ? ` · mínimo ${formatarPreco(Number(c.minimo))}` : ""}
                 {c.validade ? ` · até ${c.validade.split("-").reverse().join("/")}` : ""}
+                {c.primeira ? " · 🎉 só 1ª compra" : ""}
+                {c.so_clicker ? " · 🖐️ só clicker" : ""}
                 {vencido ? " · vencido" : ""}
               </span>
               <span className="flex-1" />

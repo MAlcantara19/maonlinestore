@@ -50,6 +50,13 @@ export default function AbasLoja({ slug, nome, cor }: { slug: string; nome: stri
       { href: `${base}/cartao`, rotulo: "📇 Cartão com QR" },
       { href: `/${slug}/catalogo`, rotulo: "🎄 Catálogo temático (PDF/imagens)" },
       { href: `/${slug}/presentes`, rotulo: "🎁 Página de presentes" },
+      { href: `${base}/montador`, rotulo: "🖐️ Monte seu clicker" },
+      { href: `${base}/conteudo`, rotulo: "📲 Conteúdo para Stories" },
+      { href: `/${slug}/links`, rotulo: "🔗 Links da bio (Instagram)" },
+      { href: `/${slug}/presente-para`, rotulo: "💝 Páginas “Presente para…”" },
+      { href: `/${slug}/indique`, rotulo: "🤝 Página Indique e ganhe" },
+      { href: `/${slug}/orcamento`, rotulo: "📸 Página de orçamento por foto" },
+      { href: `/${slug}/clube`, rotulo: "🎟️ Página do clube" },
       { href: `${base}/historico`, rotulo: "📜 Histórico" },
     ] },
   ];
@@ -91,6 +98,7 @@ export default function AbasLoja({ slug, nome, cor }: { slug: string; nome: stri
           { href: `${base}/produtos/novo`, rotulo: "➕ Novo produto" },
           { href: `${base}/pedidos`, rotulo: "🧾 Ver pedidos" },
           { href: `/${slug}/catalogo`, rotulo: "🎄 Fazer catálogo" },
+          { href: `${base}/conteudo`, rotulo: "📲 Story pronto" },
           { href: `${base}/sem-visitas`, rotulo: "👀 Ninguém vê" },
         ].map((a) => (
           <Link key={a.href} href={a.href} className="flex min-h-10 shrink-0 items-center rounded-full border bg-white px-4 py-2 text-sm font-semibold shadow-sm"

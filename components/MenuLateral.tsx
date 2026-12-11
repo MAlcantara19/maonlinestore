@@ -12,6 +12,7 @@ import { BolinhaTelefone, IconeCoracao } from "@/components/Icones";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ItemMenu } from "@/lib/menu";
+import AtalhoMontador from "@/components/AtalhoMontador";
 
 type Props = { slug: string; cor: string; corSecundaria: string | null; menu: ItemMenu[]; whatsapp?: string | null };
 
@@ -58,9 +59,14 @@ export default function MenuLateral({ slug, cor, corSecundaria, menu, whatsapp }
     return (
       <div className="mt-3 border-t pt-3" style={{ borderColor: `${cor}33` }}>
         <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide opacity-60">Atalhos</p>
+        <AtalhoMontador slug={slug} cor={cor} jeito="menu" aoClicar={aoClicar} />
         <Link href={`/${slug}`} onClick={aoClicar} className={item}>🏠 Início da loja</Link>
         <button type="button" onClick={() => { aoClicar?.(); window.dispatchEvent(new Event("abrir-carrinho")); }} className={`${item} w-full text-left`}>🛒 Meu carrinho</button>
         <Link href={`/${slug}/favoritos`} onClick={aoClicar} className={item}>❤️ Meus favoritos</Link>
+        <Link href={`/${slug}/presente-para`} onClick={aoClicar} className={item}>🎁 Presente para quem?</Link>
+        <Link href={`/${slug}/orcamento`} onClick={aoClicar} className={item}>📸 Orçamento por foto</Link>
+        <Link href={`/${slug}/indique`} onClick={aoClicar} className={item}>🤝 Indique e ganhe</Link>
+        <Link href={`/${slug}/como-e-feito`} onClick={aoClicar} className={item}>🛠️ Como é feito</Link>
         {whatsapp && (
           <a href={linkWhatsApp(whatsapp.replace(/\D/g, ""))} target="_blank" rel="noopener noreferrer" className={item}><BolinhaTelefone tamanho={18} /> Falar no WhatsApp</a>
         )}

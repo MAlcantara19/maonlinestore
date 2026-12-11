@@ -25,6 +25,7 @@ export type DadosMensagem = {
   entrega?: string | null; // ex.: "Três Rios - Centro"
   freteEstimado?: string | null; // ex.: "Juiz de Fora - MG (CEP ...): cerca de R$ 25,00"
   boasVindas?: { pct: number; valor: number } | null; // desconto de primeira compra
+  cashback?: number | null; // 💰 saldo de cashback usado
   pix?: { pct: number; valor: number } | null; // total no Pix / à vista
   frete?: number | null;
 };
@@ -63,6 +64,7 @@ export function montarMensagem(d: DadosMensagem): string {
     if (d.boasVindas) partes.push(`🎁 Primeira compra (${d.boasVindas.pct}%): − ${formatarPreco(d.boasVindas.valor)}`);
     else partes.push(`🏷️ Cupom *${d.cupom}*: − ${formatarPreco(d.desconto)}`);
   }
+  if (d.cashback) partes.push(`💰 Cashback usado: − ${formatarPreco(d.cashback)}`);
   partes.push(`✅ *Total estimado: ${formatarPreco(d.total)}*${d.temSobConsulta ? " + itens sob consulta" : ""}`);
   if (d.pix) partes.push(`⚡ *No Pix / à vista (−${d.pix.pct}%): ${formatarPreco(d.pix.valor)}*`);
   partes.push("_(valor final confirmado na conversa)_");

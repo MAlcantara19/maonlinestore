@@ -14,6 +14,7 @@ import { CANAIS, rotuloDe } from "@/lib/pagamento";
 import { ETAPAS_PEDIDO, mensagemDeAndamento } from "@/lib/statusPedido";
 import { avisarMudancaDoPedido } from "@/lib/avisos";
 import { imprimirCartao, mensagemDoCartao, textoDoCupom, type CupomImpresso } from "@/lib/imprimirCartao";
+import { imprimirCuidados, temClicker } from "@/lib/cartaoCuidados";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -284,6 +285,9 @@ function Lista() {
                     const rotulo = msg ? (cupomEscolhido ? "💌 Cartão + 🎟️ cupom" : "💌 Imprimir cartão") : "🎟️ Imprimir cupom";
                     return <button type="button" onClick={() => imprimirCartao(msg, { nome: loja.nome, cor, link: `${window.location.origin}/${slug}` }, cupomEscolhido)} className="rounded-lg border border-pink-300 bg-pink-50 px-3 py-2 text-sm font-semibold text-pink-800">{rotulo}</button>;
                   })()}
+                  {temClicker(p.itens) && (
+                    <button type="button" onClick={() => imprimirCuidados(p, { slug, nome: loja.nome, cor })} className="rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800">🧸 Cartão de cuidados + QR</button>
+                  )}
                   <button type="button" onClick={() => duplicar(p)} className="rounded-lg border px-3 py-2 text-sm">📄 Duplicar</button>
                   <button type="button" onClick={() => atualizar(p, { teste: !p.teste })} className="rounded-lg border px-3 py-2 text-sm"
                     title="Pedido de teste não entra nas estatísticas">{p.teste ? "✓ É teste" : "🧪 Marcar como teste"}</button>

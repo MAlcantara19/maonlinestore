@@ -1,0 +1,22 @@
+ATUALIZAÇÃO 35 + 36 — MA Online Store (VitraForma)
+==================================================
+Este zip tem TUDO da 35 e da 36 juntas (só os arquivos alterados).
+
+1) Extraia o zip DENTRO de C:\PROJETOS\maonlinestore (substituir tudo).
+2) No Supabase → SQL Editor, rode NESTA ORDEM (uma vez cada):
+   a) supabase/atualizacao-35-monte-seu-clicker.sql   (se ainda não rodou)
+   b) supabase/atualizacao-36-cashback-indicacao-orcamento-clube.sql
+3) git add . / git commit / git push (comandos na mensagem).
+
+Novidades da 36:
+- 💰 Cashback (compra, avaliação com foto, indicação) guardado no WhatsApp do cliente
+- 🤝 /vitraforma/indique — link + QR próprio, amigos que compraram e saldo
+- 🚚 Frete grátis acima de R$ X (com barra "faltam R$ ...") e 🛍️ Compre junto na sacola
+- 📸 /vitraforma/orcamento — orçamento por foto e arquivo STL (mede e estima o peso)
+- 💝 /vitraforma/presente-para (mãe, pai, gamer, pet, professor, amigo secreto...)
+- 🛠️ /vitraforma/como-e-feito · 🎟️ /vitraforma/clube (assinatura mensal)
+- ⭐ Avaliação com foto depois da entrega (ganha cashback)
+- 🔎 Produto pronto para o Google (dados estruturados) + 📏 régua de tamanho
+- 🧩 Quiz "Qual clicker combina com você?" e 🏆 ranking ao vivo no Monte seu clicker
+- 📲 Stories: formato Feed/Carrossel 4:5, "Monte comigo", "Antes e depois" e legenda pronta com hashtags
+Configurar: painel → Configurações → "Cashback, indicação e frete grátis" e "Clube".
