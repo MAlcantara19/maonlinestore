@@ -2,7 +2,7 @@ att 37 ma online store - correções do cashback e dos envios de arquivo
 =====================================================================
 SÓ 1 PASSO NO BANCO:
   Supabase DA LOJA → SQL Editor → rode
-  supabase/atualizacao-37-correcoes-cashback-e-envios.sql
+  supabase/att 37 ma online store - correcoes cashback e envios.sql
   (precisa da 36 antes; para conferir rode supabase/VER-ULTIMA-ATUALIZACAO.sql)
 
 O QUE CORRIGE

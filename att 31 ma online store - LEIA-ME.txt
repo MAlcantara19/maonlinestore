@@ -6,7 +6,7 @@ ATUALIZAÇÃO 31 — CATÁLOGO TEMÁTICO, PÁGINA DA COLEÇÃO, PUSH, BUSCA INTE
      npm install -D @types/web-push
    (sem isso a Vercel NÃO compila — igual aconteceu com o qrcode)
 
-2) SUPABASE → SQL Editor → rodar:  supabase/atualizacao-31-busca-push-ia-horario.sql
+2) SUPABASE → SQL Editor → rodar:  supabase/att 31 ma online store - busca push ia horario.sql
 
 3) CHAVES DAS NOTIFICAÇÕES PUSH (uma vez só)
      npx web-push generate-vapid-keys

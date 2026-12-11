@@ -4,8 +4,8 @@ Este zip tem TUDO da 35 e da 36 juntas (só os arquivos alterados).
 
 1) Extraia o zip DENTRO de C:\PROJETOS\maonlinestore (substituir tudo).
 2) No Supabase → SQL Editor, rode NESTA ORDEM (uma vez cada):
-   a) supabase/atualizacao-35-monte-seu-clicker.sql   (se ainda não rodou)
-   b) supabase/atualizacao-36-cashback-indicacao-orcamento-clube.sql
+   a) supabase/att 35 ma online store - monte seu clicker.sql   (se ainda não rodou)
+   b) supabase/att 36 ma online store - cashback indicacao orcamento clube.sql
 3) git add . / git commit / git push (comandos na mensagem).
 
 Novidades da 36:

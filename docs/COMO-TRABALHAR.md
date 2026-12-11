@@ -15,7 +15,7 @@ leva para o **site oficial** (branch `main` + banco oficial).
 ## Parte 1 — Criar o banco de testes (uma vez só)
 1. No Supabase, crie um **novo projeto** chamado `maonlinestore-teste` (região São Paulo).
 2. No **SQL Editor** dele, rode **todos** os arquivos da pasta `supabase/`, **em ordem**:
-   `banco-loja.sql`, depois `atualizacao-01...`, `atualizacao-02...` até o último.
+   `banco-loja.sql`, depois `att 01 ma online store - ...`, `att 02 ma online store - ...` até o último.
    (Se quiser produtos de exemplo, rode também o `exemplo-vitraforma.sql`.)
 3. Em **Authentication → Users**, crie o seu usuário de teste e torne-o master
    (o comando está no fim do `banco-loja.sql`).

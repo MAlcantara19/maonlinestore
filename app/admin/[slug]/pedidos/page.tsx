@@ -30,8 +30,44 @@ type Pedido = {
   desconto: number | null; cupom: string | null; data_desejada: string | null; urgente: boolean; status: string; nota_loja: string | null; criado_em: string; estoque_baixado?: boolean;
   entrega?: string | null; frete?: number | null; cliente_whatsapp?: string | null; teste?: boolean; previsao_entrega?: string | null;
   fotos_producao?: string[]; avaliado?: boolean; avaliacao_pedida_em?: string | null; atualizado_em?: string | null;
+  cashback_usado?: number | null;
   canal?: string | null; pagamento_status?: string | null; valor_pago?: number | null; pagamento_forma?: string | null; restante_quando?: string | null; pagamento_obs?: string | null;
 };
+
+// 🔎 Confere se o total e o desconto do pedido batem com os itens e o cupom.
+// O valor é calculado no celular do cliente; aqui a loja vê na hora se algo não fecha
+// (desconto inventado, cupom que não existe, cashback que não foi confirmado...).
+type CupomConf = { codigo: string; tipo: string; valor: number; minimo: number | null };
+function conferirPedido(p: Pedido, cupons: Map<string, CupomConf>, pctPrimeira: number): string[] {
+  if (p.tipo !== "pedido" || p.teste) return [];
+  const avisos: string[] = [];
+  const itens = Array.isArray(p.itens) ? p.itens : [];
+  const temSemPreco = itens.some((i) => i.preco == null);
+  const soma = itens.reduce((s, i) => s + (Number(i.preco) || 0) * (Number(i.quantidade) || 0), 0);
+  const desconto = Number(p.desconto ?? 0);
+  const cashback = Number(p.cashback_usado ?? 0);
+  if (!temSemPreco && p.total != null) {
+    const esperado = soma - desconto - cashback + Number(p.frete ?? 0);
+    const dif = esperado - Number(p.total);
+    if (dif > 0.05) avisos.push(`O total está ${formatarPreco(dif)} MENOR do que os itens somam (${formatarPreco(esperado)}). Pode ser cashback que não foi confirmado ou desconto que não vale.`);
+    else if (dif < -0.05) avisos.push(`O total está ${formatarPreco(-dif)} maior do que os itens somam (${formatarPreco(esperado)}).`);
+  }
+  if (desconto > 0.05) {
+    if (!p.cupom) avisos.push(`Tem desconto de ${formatarPreco(desconto)} sem cupom.`);
+    else {
+      const cod = p.cupom.toUpperCase();
+      let maximo: number | null = null;
+      if (cod === "PRIMEIRA-COMPRA") maximo = (soma * pctPrimeira) / 100;
+      else {
+        const c = cupons.get(cod);
+        if (!c) avisos.push(`O cupom ${p.cupom} não existe nesta loja.`);
+        else maximo = c.tipo === "porcentagem" ? (soma * Number(c.valor)) / 100 : Number(c.valor);
+      }
+      if (maximo != null && desconto > maximo + 0.05) avisos.push(`Desconto de ${formatarPreco(desconto)} é maior do que o cupom ${p.cupom} permite (${formatarPreco(maximo)}).`);
+    }
+  }
+  return avisos;
+}
 
 // As etapas ficam em lib/statusPedido.ts (as mesmas do acompanhamento do cliente)
 const STATUS = ETAPAS_PEDIDO.map((e) => ({ valor: e.valor, rotulo: `${e.icone} ${e.rotulo}`, cor: e.cor }));
@@ -73,6 +109,18 @@ function Lista() {
     if (!loja) return;
     supabaseNavegador().from("cupons").select("codigo, tipo, valor, minimo, validade").eq("loja_id", loja.id).eq("ativo", true).order("criado_em", { ascending: false })
       .then(({ data }: { data: CupomImpresso[] | null }) => setCupons((data ?? []).filter((c) => !c.validade || c.validade >= new Date().toISOString().slice(0, 10))));
+  }, [loja]);
+  // 🔎 Para conferir os pedidos: todos os cupons (até os desligados) e o % de primeira compra
+  const [cuponsConf, setCuponsConf] = useState<Map<string, CupomConf>>(new Map());
+  const [pctPrimeira, setPctPrimeira] = useState(0);
+  useEffect(() => {
+    if (!loja) return;
+    const sb = supabaseNavegador();
+    sb.from("cupons").select("codigo, tipo, valor, minimo").eq("loja_id", loja.id)
+      .then(({ data }: { data: CupomConf[] | null }) => setCuponsConf(new Map((data ?? []).map((c) => [c.codigo.toUpperCase(), c]))));
+    sb.from("lojas").select("*").eq("id", loja.id).maybeSingle()
+      .then(({ data }: { data: { boas_vindas_pct?: number | null; indicado_pct?: number | null } | null }) =>
+        setPctPrimeira(Math.max(Number(data?.boas_vindas_pct ?? 0), Number(data?.indicado_pct ?? 0))));
   }, [loja]);
   const cupomEscolhido = cupons.find((c) => c.codigo === cupomCartao) ?? null;
 
@@ -262,8 +310,18 @@ function Lista() {
                 </ul>
                 <p className="mt-1 text-sm font-semibold">
                   Total: {formatarPreco(Number(p.total ?? 0))}{p.cupom ? ` (cupom ${p.cupom}: −${formatarPreco(Number(p.desconto ?? 0))})` : ""}
+                  {Number(p.cashback_usado ?? 0) > 0 && <> · 💰 cashback −{formatarPreco(Number(p.cashback_usado))}</>}
                   {p.entrega && <> · 🚚 {p.entrega}{p.frete ? ` (${formatarPreco(Number(p.frete))})` : ""}</>}
                 </p>
+                {(() => {
+                  const avisos = conferirPedido(p, cuponsConf, pctPrimeira);
+                  return avisos.length > 0 && (
+                    <div className="mt-1 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                      <b>⚠️ Confira os valores antes de produzir</b>
+                      {avisos.map((a) => <p key={a}>• {a}</p>)}
+                    </div>
+                  );
+                })()}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <select value={p.status} onChange={(e) => mudarEtapa(p, e.target.value)}

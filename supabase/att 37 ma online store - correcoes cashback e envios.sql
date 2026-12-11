@@ -16,7 +16,7 @@
 
 do $$ begin
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'cashback_pct') then
-    raise exception 'Rode antes a atualizacao-36-cashback-indicacao-orcamento-clube.sql';
+    raise exception 'Rode antes a att 36 ma online store - cashback indicacao orcamento clube.sql';
   end if;
 end $$;
 

@@ -1,6 +1,6 @@
 ATUALIZAÇÃO 32 — NATAL, AVISOS, BUSCAS E NOVOS TEMAS
 =====================================================
-1) Supabase → SQL Editor → rodar:  supabase/atualizacao-32-natal-avisos-buscas.sql
+1) Supabase → SQL Editor → rodar:  supabase/att 32 ma online store - natal avisos buscas.sql
    (precisa da 31 rodada antes)
 2) Nada novo para instalar. As chaves VAPID da 31 servem para tudo.
 3) Redeploy.

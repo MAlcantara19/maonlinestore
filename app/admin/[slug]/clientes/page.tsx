@@ -37,6 +37,26 @@ function Clientes() {
   const [premios, setPremios] = useState<Record<string, number>>({}); // só fidelidade
   const [outrosPremios, setOutrosPremios] = useState<{ cliente_chave: string; motivo: string; criado_em: string }[]>([]);
   const [extras, setExtras] = useState<{ aniversario: number | null; indicacao: number | null }>({ aniversario: null, indicacao: null });
+  // 💰 Cashback (att 36): extrato de cada cliente, pelos 9 últimos dígitos do WhatsApp
+  type MovCashback = { id: number; telefone: string; valor: number; motivo: string; criado_em: string; pedido_id: string | null };
+  const [cashback, setCashback] = useState<Map<string, MovCashback[]>>(new Map());
+  async function carregarCashback(lojaId: string) {
+    const { data, error } = await supabaseNavegador().from("cashback").select("id, telefone, valor, motivo, criado_em, pedido_id").eq("loja_id", lojaId).order("criado_em", { ascending: false }).limit(5000);
+    if (error) return; // sem a att 36: só não mostra
+    const m = new Map<string, MovCashback[]>();
+    ((data ?? []) as MovCashback[]).forEach((x) => m.set(x.telefone, [...(m.get(x.telefone) ?? []), { ...x, valor: Number(x.valor) }]));
+    setCashback(m);
+  }
+  async function ajustarCashback(fone: string, nome: string) {
+    if (!loja) return;
+    const t = prompt(`Ajustar o cashback de ${nome}.\nDigite o valor em reais (ex.: 10 para dar, -5 para tirar):`);
+    const v = Number((t ?? "").replace(",", "."));
+    if (!t || !Number.isFinite(v) || v === 0) return;
+    const { error } = await supabaseNavegador().from("cashback").insert({ loja_id: loja.id, telefone: fone, valor: Math.round(v * 100) / 100, motivo: "ajuste" });
+    if (error) return alert(error.message);
+    carregarCashback(loja.id);
+  }
+  const MOTIVO: Record<string, string> = { compra: "🛍️ Compra entregue", avaliacao: "⭐ Avaliou com foto", indicacao: "🤝 Indicou um amigo", uso: "💸 Usou numa compra", ajuste: "✏️ Ajuste da loja" };
   const carregarPremios = async (lojaId: string) => {
     const { data } = await supabaseNavegador().from("fidelidade_premios").select("cliente_chave, motivo, criado_em").eq("loja_id", lojaId);
     const lista = (data ?? []) as { cliente_chave: string; motivo: string; criado_em: string }[];
@@ -70,6 +90,7 @@ function Clientes() {
           .then(({ data }: { data: { fidelidade_a_cada: number | null; fidelidade_premio_pct: number | null } | null }) =>
             setFiel(data?.fidelidade_a_cada && data.fidelidade_premio_pct ? { a_cada: Number(data.fidelidade_a_cada), premio: data.fidelidade_premio_pct } : null));
         carregarPremios(l.id);
+        carregarCashback(l.id);
         supabaseNavegador().from("lojas").select("aniversario_pct, indicacao_pct").eq("id", l.id).maybeSingle()
           .then(({ data }: { data: { aniversario_pct: number | null; indicacao_pct: number | null } | null }) => setExtras({ aniversario: data?.aniversario_pct ?? null, indicacao: data?.indicacao_pct ?? null }));
       }
@@ -181,6 +202,24 @@ function Clientes() {
                     </p>
                   );
                 })()}
+                {/* 💰 Cashback: saldo, lembrar no WhatsApp e ajustar */}
+                {c.whatsapp && (() => {
+                  const fone = c.whatsapp.slice(-9);
+                  const movs = cashback.get(fone);
+                  if (!movs?.length) return null;
+                  const saldo = movs.reduce((s, x) => s + x.valor, 0);
+                  return (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span>💰 Cashback: <b className={saldo > 0 ? "text-green-700" : ""}>{formatarPreco(saldo)}</b></span>
+                      {saldo > 0 && (
+                        <a target="_blank" rel="noopener noreferrer" className="rounded-full bg-green-600 px-3 py-1 font-semibold text-white"
+                          href={linkWhatsApp(c.whatsapp.length <= 11 ? `55${c.whatsapp}` : c.whatsapp, `Oi, ${c.nome.split(" ")[0]}! 😊 Passando para lembrar: você tem *${formatarPreco(saldo)} de cashback* na ${loja.nome} para usar na próxima compra. É só informar seu WhatsApp no carrinho: ${window.location.origin}/${slug} 💜`)}>
+                          📲 Lembrar do saldo</a>
+                      )}
+                      <button type="button" onClick={() => ajustarCashback(fone, c.nome)} className="rounded-full border px-3 py-1">✏️ Ajustar</button>
+                    </div>
+                  );
+                })()}
                 {/* ⭐ Fidelidade: progresso e liberar prêmio */}
                 {fiel && c.whatsapp && (() => {
                   const fone = c.whatsapp.slice(-9);
@@ -209,6 +248,15 @@ function Clientes() {
                 })()}
                 {aberto === c.chave && (
                   <div className="mt-2 space-y-1 border-t pt-2 text-xs">
+                    {c.whatsapp && (cashback.get(c.whatsapp.slice(-9)) ?? []).length > 0 && (
+                      <div className="mb-2 rounded-lg bg-green-50 p-2">
+                        <b>💰 Extrato do cashback</b>
+                        {(cashback.get(c.whatsapp.slice(-9)) ?? []).map((x) => (
+                          <p key={x.id} className="flex gap-2"><span className="w-12 opacity-60">{new Date(x.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</span>
+                            <span className="flex-1">{MOTIVO[x.motivo] ?? x.motivo}</span><b className={x.valor < 0 ? "text-red-600" : "text-green-700"}>{x.valor > 0 ? "+" : ""}{formatarPreco(x.valor)}</b></p>
+                        ))}
+                      </div>
+                    )}
                     <p><b>Mais comprou:</b> {[...c.produtos.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([nome, q]) => `${nome} (${q})`).join(" · ")}</p>
                     {c.pedidos.map((p) => (
                       <a key={p.id} href={`/admin/${slug}/pedidos?codigo=${p.codigo}`} className="block underline">#{p.codigo} · {new Date(p.criado_em).toLocaleDateString("pt-BR")} · {formatarPreco(Number(p.total ?? 0))}</a>

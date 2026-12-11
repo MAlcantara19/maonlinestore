@@ -1,0 +1,17 @@
+att 38 ma online store - extrato de cashback nos clientes, conferência de valores nos pedidos e arquivos com nome novo
+=====================================================================
+NÃO PRECISA RODAR SQL NESTA. (Só precisa ter rodado a 36 e a 37.)
+
+O QUE TEM
+  💰 Painel → 👥 Clientes: cada cliente mostra o saldo de cashback,
+     o botão "📲 Lembrar do saldo" (manda no WhatsApp quanto ele tem para usar),
+     "✏️ Ajustar" (dar ou tirar cashback na mão) e, ao abrir o cliente,
+     o extrato completo (compra, avaliação, indicação, uso, ajuste).
+  🔎 Painel → 📦 Pedidos: aparece um aviso amarelo "⚠️ Confira os valores"
+     quando o total ou o desconto do pedido não bate com os itens e o cupom
+     (cupom que não existe, desconto maior que o cupom, cashback que não foi
+     confirmado...). Confira antes de produzir.
+     Também mostra quanto de cashback o cliente usou no pedido.
+  📁 Os arquivos das atualizações agora têm o nome "att NN ma online store - o que tem"
+     (ex.: supabase/att 37 ma online store - correcoes cashback e envios.sql).
+     O conteúdo é o mesmo: não precisa rodar de novo o que já rodou.

@@ -22,7 +22,7 @@ Todos rodam no terminal do VS Code, **dentro de `C:\PROJETOS\maonlinestore`** (c
 | Voltar o site no ar para uma versão anterior | Vercel → Deployments → versão boa → **Promote to Production** |
 
 ## Banco de dados (Supabase)
-- As atualizações ficam em `supabase/atualizacao-XX-....sql`, **em ordem**. Rode cada uma **uma vez** no SQL Editor.
+- As atualizações ficam em `supabase/att XX ma online store - ....sql` (ex.: `att 37 ma online store - correcoes cashback e envios.sql`), **em ordem**. Rode cada uma **uma vez** no SQL Editor.
 - Backup: painel → **💾 Baixar backup** (toda semana).
 
 ## Atalhos úteis do VS Code

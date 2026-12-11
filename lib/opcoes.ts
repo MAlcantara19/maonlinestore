@@ -1,6 +1,6 @@
 // =====================================================================
 // OPÇÕES DAS LISTAS — os mesmos valores dos "enums" do banco
-// (atualizacao-05), com o texto bonito que aparece no painel.
+// (att 05 ma online store), com o texto bonito que aparece no painel.
 // Se criar uma opção nova no banco, acrescente aqui também.
 // =====================================================================
 import type { Efeito } from "@/lib/tipos";
