@@ -1,9 +1,9 @@
 "use client";
 // =====================================================================
 // 🖐️ PAINEL — MONTE SEU CLICKER (endereço: /admin/vitraforma/montador)
-// Clicker de TECLAS (keycaps, como as de teclado):
-//   🎨 Cores · 🧱 Bases (fileiras de 1 a N teclas) · ⌨️ Teclas
-//   (lisa, com letra, com desenho) · 🔗 Complementos · 🎁 Kits
+// Igual ao Gerador de Clicker: 🎨 Cores · 🧱 Modelos (⌨️ teclas/blocos,
+//   🔤 texto, 🖼️ imagem) · ⌨️ Teclas (lisa, letra, símbolo) · 🛠️ Opções
+//   (perfil da tecla, textura, fontes, argola) · 🖼️ Formatos · 🎁 Kits
 // Tudo salva junto no botão "Salvar alterações" lá embaixo.
 // A página do cliente fica em /vitraforma/clickers (atalho: /clickers).
 // =====================================================================
@@ -17,13 +17,15 @@ import PreviaClicker from "@/components/PreviaClicker";
 import { supabaseNavegador } from "@/lib/supabase-navegador";
 import { lojaPeloSlug, type LojaResumo } from "@/lib/admin";
 import { formatarPreco } from "@/lib/formato";
-import { EXEMPLO, lerMontador, limparLegenda, novoId, type KeycapMontador, type Montador, type Tecla, type TipoKeycap } from "@/lib/montador";
+import { EXEMPLO, LAYOUTS, legendaDaTecla, lerMontador, limparLegenda, novoId, type KeycapMontador, type LayoutId, type ModoClicker, type Montador, type Opcao, type Tecla, type TipoKeycap } from "@/lib/montador";
+import { FORMAS_PADRAO } from "@/lib/simbolos";
 
 const inp = "rounded-lg border bg-white px-2 py-1.5 text-sm text-stone-900";
 const num = (v: string) => Number(v.replace(",", ".")) || 0;
 const inteiro = (v: string, min = 0) => Math.max(min, Number(v.replace(/\D/g, "")) || 0);
 const VAZIO: Montador = { ...EXEMPLO, ativo: false, cores: [], bases: [], keycaps: [], complementos: [], kits: [], galeria: [] };
-const TIPOS: { id: TipoKeycap; nome: string }[] = [{ id: "lisa", nome: "Lisa" }, { id: "letra", nome: "Com letra (cliente escreve)" }, { id: "desenho", nome: "Com desenho" }];
+const TIPOS: { id: TipoKeycap; nome: string }[] = [{ id: "lisa", nome: "Lisa" }, { id: "letra", nome: "Letra (cliente escreve)" }, { id: "simbolo", nome: "Símbolo" }];
+const MODOS: { id: ModoClicker; nome: string }[] = [{ id: "blocos", nome: "⌨️ Teclas (blocos)" }, { id: "texto", nome: "🔤 Texto (tecla grande)" }, { id: "imagem", nome: "🖼️ Imagem (formato)" }];
 
 export default function PainelMontador() {
   return <AreaAdmin>{() => <Conteudo />}</AreaAdmin>;
@@ -45,8 +47,8 @@ function Conteudo() {
       supabaseNavegador().from("lojas").select("montador").eq("id", l.id).maybeSingle()
         .then(({ data, error }: { data: { montador: unknown } | null; error: unknown }) => {
           if (error) return setFaltaSql(true);
-          const bruto = data?.montador as { keycaps?: unknown } | null;
-          setEraAntigo(!!bruto && !Array.isArray(bruto.keycaps));
+          const bruto = data?.montador as object | null;
+          setEraAntigo(!!bruto && (bruto as { versao?: number }).versao !== 3);
           setM(lerMontador(data?.montador) ?? VAZIO);
         });
     });
@@ -57,7 +59,7 @@ function Conteudo() {
   if (faltaSql) return <><AbasLoja slug={slug} nome={loja.nome} cor={cor} /><p className="rounded-xl bg-amber-50 p-4 text-amber-900">⚠️ Rode a att 35 ma online store no Supabase (SQL Editor) para usar o montador.</p></>;
   if (!m) return <p className="opacity-60">Carregando...</p>;
 
-  type Lista = "cores" | "bases" | "keycaps" | "complementos" | "kits" | "galeria";
+  type Lista = "cores" | "bases" | "keycaps" | "complementos" | "kits" | "galeria" | "formas";
   const mudar = (parte: Partial<Montador>) => { setM({ ...m, ...parte }); setMsg(null); };
   const mudarItem = <K extends Lista>(lista: K, id: string, parte: Partial<Montador[K][number]>) =>
     mudar({ [lista]: (m[lista] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...parte } : x)) } as Partial<Montador>);
@@ -68,7 +70,19 @@ function Conteudo() {
   const proximoCodigo = (prefixo: string, lista: { codigo: string }[]) => `${prefixo}-${String(lista.filter((x) => x.codigo.startsWith(prefixo)).length + 1).padStart(3, "0")}`;
   const hex = (id: string | null | undefined) => m.cores.find((c) => c.id === id)?.hex ?? "#eeeeee";
   const capDe = (id: string) => m.keycaps.find((k) => k.id === id);
-  const legendaDe = (tc: Tecla) => { const cap = capDe(tc.capId); return cap?.tipo === "letra" ? tc.legenda : cap?.tipo === "desenho" ? cap.simbolo : ""; };
+  const mudarOpcao = (lista: "perfis" | "texturas" | "fontes", id: string, parte: Partial<Opcao>) => mudar({ [lista]: m[lista].map((x) => (x.id === id ? { ...x, ...parte } : x)) } as Partial<Montador>);
+  const opcoes = (lista: "perfis" | "texturas" | "fontes", porTecla: string) => (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {m[lista].map((x) => (
+        <div key={x.id} className="flex flex-wrap items-center gap-2 rounded-xl border bg-stone-50 p-2 text-sm" style={{ opacity: x.ativo ? 1 : 0.55 }}>
+          {check("", x.ativo, (v) => mudarOpcao(lista, x.id, { ativo: v }))}
+          <input className={`${inp} min-w-0 flex-1`} value={x.nome} onChange={(e) => mudarOpcao(lista, x.id, { nome: e.target.value })} style={x.css ? { fontFamily: x.css, fontWeight: 700 } : undefined} />
+          <span className="text-[11px] opacity-50">{x.en}</span>
+          {lista !== "fontes" && <label className="flex items-center gap-1 text-xs">+R$<input className={`${inp} w-14`} inputMode="decimal" defaultValue={x.acrescimo} onBlur={(e) => mudarOpcao(lista, x.id, { acrescimo: num(e.target.value) })} />{porTecla}</label>}
+        </div>
+      ))}
+    </div>
+  );
 
   async function salvar() {
     setSalvando(true);
@@ -110,7 +124,7 @@ function Conteudo() {
 
       {eraAntigo && (
         <p className="mb-4 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
-          🔄 <b>O montador mudou para o modelo de teclas</b> (base em fileira + keycaps de teclado). Já deixamos um exemplo pronto aqui embaixo, com as cores e kits — confira os preços e toque em <b>Salvar alterações</b>.
+          🔄 <b>O montador mudou para o modelo do Gerador de Clicker</b> (teclas, texto e imagem, com perfil, textura, fontes e argola). Já deixamos um exemplo pronto aqui embaixo — confira os preços e toque em <b>Salvar alterações</b>.
         </p>
       )}
 
@@ -147,24 +161,41 @@ function Conteudo() {
         <button type="button" onClick={() => mudar({ cores: [...m.cores, { id: novoId(), nome: "Nova cor", hex: "#cccccc", ativa: true }] })} className="rounded-full border px-3 py-1.5 text-sm">➕ Cor</button>
       </Bloco>
 
-      <Bloco titulo={`🧱 Bases — a fileira das teclas (${m.bases.length})`}>
-        <p className="text-xs opacity-60">Preço da base = <b>preço fixo</b> + <b>preço por espaço</b> × número de teclas. As teclas são cobradas à parte (cada modelo tem seu preço).</p>
+      <Bloco titulo={`🧱 Modelos de clicker (${m.bases.length})`}>
+        <p className="text-xs opacity-60"><b>⌨️ Teclas</b>: preço fixo + preço por espaço × nº de teclas (as teclas são cobradas à parte). <b>🔤 Texto</b>: uma tecla grande com 1–2 linhas. <b>🖼️ Imagem</b>: a peça no formato de um desenho (lista de formatos lá embaixo) ou da foto do cliente.</p>
         {m.bases.map((b) => (
           linha(b.id, () => remover("bases", b.id), <>
             <div className="flex flex-wrap items-center gap-3">
-              <PreviaClicker corBase={hex(m.cores.find((c) => c.ativa)?.id)} teclas={Array.from({ length: Math.min(4, Math.max(1, b.minTeclas)) }, () => ({ cor: "#f1f1f1" }))} chaveiro={b.chaveiro} largura={160} />
+              <PreviaClicker modo={b.modo} corBase={hex(m.cores.find((c) => c.ativa)?.id)} teclas={Array.from({ length: Math.min(4, Math.max(1, b.minTeclas)) }, () => ({ cor: "#f1f1f1" }))} layout={b.layouts[0]} linhas={["Texto"]} forma={m.formas[0]?.emoji} chaveiro={b.chaveiro} largura={b.modo === "imagem" ? 70 : 160} />
               <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
                 <input className={`${inp} sm:col-span-2`} value={b.nome} onChange={(e) => mudarItem("bases", b.id, { nome: e.target.value })} placeholder="Nome" />
                 <input className={inp} value={b.codigo} onChange={(e) => mudarItem("bases", b.id, { codigo: e.target.value.toUpperCase() })} placeholder="Código" />
                 <input className={`${inp} sm:col-span-3`} value={b.descricao ?? ""} onChange={(e) => mudarItem("bases", b.id, { descricao: e.target.value })} placeholder="Descrição curtinha (ex.: com argola)" />
               </div>
             </div>
+            <select className={inp} value={b.modo} onChange={(e) => mudarItem("bases", b.id, { modo: e.target.value as ModoClicker, ...(e.target.value === "texto" ? { minTeclas: 1, maxTeclas: 2 } : e.target.value === "imagem" ? { minTeclas: 1, maxTeclas: 1, precoPorTecla: 0 } : {}) })}>{MODOS.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+            {b.modo === "imagem" ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="text-xs">Preço R$<input className={`${inp} mt-0.5 w-full`} inputMode="decimal" defaultValue={b.precoFixo} onBlur={(e) => mudarItem("bases", b.id, { precoFixo: num(e.target.value) })} /></label>
+                <label className="text-xs">A mais com a foto do cliente R$<input className={`${inp} mt-0.5 w-full`} inputMode="decimal" defaultValue={b.extraFoto ?? 0} onBlur={(e) => mudarItem("bases", b.id, { extraFoto: num(e.target.value) })} /></label>
+              </div>
+            ) : b.modo === "texto" ? (
+              <div className="grid gap-2 sm:grid-cols-3">
+                <label className="text-xs">Preço (1 linha) R$<input className={`${inp} mt-0.5 w-full`} inputMode="decimal" defaultValue={b.precoFixo} onBlur={(e) => mudarItem("bases", b.id, { precoFixo: num(e.target.value) })} /></label>
+                <label className="text-xs">Cada linha a mais R$<input className={`${inp} mt-0.5 w-full`} inputMode="decimal" defaultValue={b.precoPorTecla} onBlur={(e) => mudarItem("bases", b.id, { precoPorTecla: num(e.target.value) })} /></label>
+                <label className="text-xs">Máx. linhas<input className={`${inp} mt-0.5 w-full`} inputMode="numeric" value={b.maxTeclas} onChange={(e) => mudarItem("bases", b.id, { maxTeclas: Math.min(3, inteiro(e.target.value, 1)) })} /></label>
+              </div>
+            ) : (<>
             <div className="grid gap-2 sm:grid-cols-4">
               <label className="text-xs">Preço fixo R$<input className={`${inp} mt-0.5 w-full`} inputMode="decimal" defaultValue={b.precoFixo} onBlur={(e) => mudarItem("bases", b.id, { precoFixo: num(e.target.value) })} /></label>
               <label className="text-xs">Por espaço R$<input className={`${inp} mt-0.5 w-full`} inputMode="decimal" defaultValue={b.precoPorTecla} onBlur={(e) => mudarItem("bases", b.id, { precoPorTecla: num(e.target.value) })} /></label>
               <label className="text-xs">Mín. teclas<input className={`${inp} mt-0.5 w-full`} inputMode="numeric" value={b.minTeclas} onChange={(e) => mudarItem("bases", b.id, { minTeclas: Math.min(inteiro(e.target.value, 1), b.maxTeclas) })} /></label>
               <label className="text-xs">Máx. teclas<input className={`${inp} mt-0.5 w-full`} inputMode="numeric" value={b.maxTeclas} onChange={(e) => mudarItem("bases", b.id, { maxTeclas: Math.min(20, inteiro(e.target.value, 1)) })} /></label>
             </div>
+            <div className="flex flex-wrap items-center gap-3"><span className="text-xs opacity-60">Arrumações:</span>
+              {LAYOUTS.map((l) => check(l.nome, b.layouts.includes(l.id), (v) => mudarItem("bases", b.id, { layouts: v ? [...b.layouts, l.id] : b.layouts.filter((x) => x !== l.id) })))}
+            </div>
+            </>)}
             {escolherCores(b.cores, (ids) => mudarItem("bases", b.id, { cores: ids }))}
             <div className="flex flex-wrap gap-3">
               {check("Ativa", b.ativa, (v) => mudarItem("bases", b.id, { ativa: v }))}
@@ -176,12 +207,12 @@ function Conteudo() {
             </details>
           </>)
         ))}
-        <button type="button" onClick={() => mudar({ bases: [...m.bases, { id: novoId(), codigo: proximoCodigo("VC-BS", m.bases), nome: "Nova base", precoFixo: 8, precoPorTecla: 3, minTeclas: 1, maxTeclas: 10, cores: [], chaveiro: true, ativa: true, sobEncomenda: false }] })}
-          className="rounded-full border px-3 py-1.5 text-sm">➕ Base</button>
+        <button type="button" onClick={() => mudar({ bases: [...m.bases, { id: novoId(), codigo: proximoCodigo("VC-BL", m.bases), nome: "Novo modelo", modo: "blocos", precoFixo: 8, precoPorTecla: 3, minTeclas: 1, maxTeclas: 10, layouts: ["fileira"], cores: [], chaveiro: true, ativa: true, sobEncomenda: false }] })}
+          className="rounded-full border px-3 py-1.5 text-sm">➕ Modelo</button>
       </Bloco>
 
       <Bloco titulo={`⌨️ Teclas / keycaps (${m.keycaps.length})`}>
-        <p className="text-xs opacity-60"><b>Lisa</b>: sem nada escrito. <b>Com letra</b>: o cliente escreve (letra, número ou até {m.maxLegenda} caracteres). <b>Com desenho</b>: coração, estrela, patinha... (o símbolo é só para a prévia — pode pôr foto da tecla real).</p>
+        <p className="text-xs opacity-60"><b>Lisa</b>: sem nada. <b>Letra</b>: o cliente escreve (até {m.maxLegenda} caracteres). <b>Símbolo</b>: com o campo vazio, o cliente escolhe na biblioteca (coração, patinha, bola, notas...); com um símbolo, a tecla já vem com ele.</p>
         <label className="flex items-center gap-2 text-sm font-semibold">Caracteres por tecla com letra
           <input className={`${inp} w-14`} inputMode="numeric" value={m.maxLegenda} onChange={(e) => mudar({ maxLegenda: Math.min(4, inteiro(e.target.value, 1)) })} />
           <span className="text-xs font-normal opacity-60">1 = só “A”; 3 = dá para “ESC”, “OK”</span>
@@ -189,14 +220,14 @@ function Conteudo() {
         {m.keycaps.map((k) => (
           linha(k.id, () => remover("keycaps", k.id), <>
             <div className="grid items-center gap-2 sm:grid-cols-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-xl font-extrabold shadow-[inset_0_-5px_0_#00000018] ring-1 ring-black/10">{k.foto ? <img src={k.foto} alt="" className="h-full w-full rounded-xl object-cover" /> : k.tipo === "letra" ? "Aa" : k.simbolo}</span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-xl font-extrabold shadow-[inset_0_-5px_0_#00000018] ring-1 ring-black/10">{k.foto ? <img src={k.foto} alt="" className="h-full w-full rounded-xl object-cover" /> : k.tipo === "letra" ? "Aa" : k.tipo === "simbolo" ? k.simbolo || "🔣" : ""}</span>
               <input className={`${inp} sm:col-span-2`} value={k.nome} onChange={(e) => mudarItem("keycaps", k.id, { nome: e.target.value })} placeholder="Nome" />
               <input className={inp} value={k.codigo} onChange={(e) => mudarItem("keycaps", k.id, { codigo: e.target.value.toUpperCase() })} placeholder="Código" />
               <label className="flex items-center gap-1 text-xs">R$<input className={`${inp} w-full`} inputMode="decimal" defaultValue={k.preco} onBlur={(e) => mudarItem("keycaps", k.id, { preco: num(e.target.value) })} /></label>
               <select className={inp} value={k.tipo} onChange={(e) => mudarItem("keycaps", k.id, { tipo: e.target.value as TipoKeycap })}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
             </div>
-            {k.tipo === "desenho" && (
-              <label className="flex items-center gap-2 text-xs">Símbolo na prévia<input className={`${inp} w-16 text-center text-lg`} value={k.simbolo} maxLength={4} onChange={(e) => mudarItem("keycaps", k.id, { simbolo: e.target.value })} /> <span className="opacity-60">ex.: ❤ ★ 🐾 ⚡ ☺</span></label>
+            {k.tipo === "simbolo" && (
+              <label className="flex items-center gap-2 text-xs">Símbolo fixo (vazio = cliente escolhe)<input className={`${inp} w-16 text-center text-lg`} value={k.simbolo} maxLength={4} onChange={(e) => mudarItem("keycaps", k.id, { simbolo: e.target.value })} /> <span className="opacity-60">ex.: ❤ ★ 🐾 ⚡ ☺</span></label>
             )}
             {escolherCores(k.cores, (ids) => mudarItem("keycaps", k.id, { cores: ids }))}
             <div className="flex flex-wrap gap-3">
@@ -210,8 +241,8 @@ function Conteudo() {
         ))}
         <div className="flex flex-wrap gap-2">
           {TIPOS.map((t) => (
-            <button key={t.id} type="button" onClick={() => mudar({ keycaps: [...m.keycaps, { id: novoId(), codigo: proximoCodigo("VC-KC", m.keycaps), nome: t.id === "lisa" ? "Tecla lisa" : t.id === "letra" ? "Tecla com letra" : "Novo desenho", tipo: t.id, simbolo: t.id === "desenho" ? "✿" : "", preco: t.id === "lisa" ? 3 : t.id === "letra" ? 4 : 4.5, cores: [], ativa: true, sobEncomenda: false } satisfies KeycapMontador] })}
-              className="rounded-full border px-3 py-1.5 text-sm">➕ Tecla {t.id === "lisa" ? "lisa" : t.id === "letra" ? "com letra" : "com desenho"}</button>
+            <button key={t.id} type="button" onClick={() => mudar({ keycaps: [...m.keycaps, { id: novoId(), codigo: proximoCodigo("VC-KC", m.keycaps), nome: t.id === "lisa" ? "Lisa" : t.id === "letra" ? "Letra" : "Símbolo", tipo: t.id, simbolo: "", preco: t.id === "lisa" ? 3 : t.id === "letra" ? 4 : 4.5, cores: [], ativa: true, sobEncomenda: false } satisfies KeycapMontador] })}
+              className="rounded-full border px-3 py-1.5 text-sm">➕ Tecla {t.id === "lisa" ? "lisa" : t.id === "letra" ? "com letra" : "com símbolo"}</button>
           ))}
         </div>
       </Bloco>
@@ -232,6 +263,41 @@ function Conteudo() {
         <button type="button" onClick={() => mudar({ complementos: [...m.complementos, { id: novoId(), codigo: proximoCodigo("VC-CP", m.complementos), nome: "Novo complemento", emoji: "🔗", preco: 2, ativa: true }] })} className="rounded-full border px-3 py-1.5 text-sm">➕ Complemento</button>
       </Bloco>
 
+      <Bloco titulo="🛠️ Opções do gerador (o que o cliente pode ajustar)">
+        <p className="text-xs opacity-60">Os mesmos ajustes do Gerador de Clicker (nome do gerador em cinza). Desmarque o que vocês não fazem — some da loja. O acréscimo entra no preço.</p>
+        <p className="text-sm font-semibold">Altura da tecla (perfil da keycap)</p>
+        {opcoes("perfis", "/tecla")}
+        <p className="text-sm font-semibold">Textura do lado de fora do corpo</p>
+        {opcoes("texturas", "/peça")}
+        <p className="text-sm font-semibold">Fontes das letras</p>
+        {opcoes("fontes", "")}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Interruptor rotulo="🔑 Cliente escolhe o lado da argola" ajuda="Esquerda, direita, em cima ou embaixo, e quantos mm para o lado." ligado={m.ladoChaveiro} aoMudar={(v) => mudar({ ladoChaveiro: v })} />
+          <Interruptor rotulo="🖍️ Cliente escolhe a cor da letra" ajuda="A letra/símbolo numa cor diferente da tecla." ligado={m.corDaLetra} aoMudar={(v) => mudar({ corDaLetra: v })} />
+          <Interruptor rotulo="🔠 Tamanho e grossura da letra" ajuda="Letra fina/grossa, tamanho da letra e do símbolo (pode transbordar)." ligado={m.ajusteLetra} aoMudar={(v) => mudar({ ajusteLetra: v })} />
+          <label className="text-sm font-semibold">Letras por linha no clicker de texto<input className={`${inp} mt-1 w-20`} inputMode="numeric" value={m.maxLetrasTexto} onChange={(e) => mudar({ maxLetrasTexto: Math.min(20, inteiro(e.target.value, 1)) })} /></label>
+        </div>
+      </Bloco>
+
+      <Bloco titulo={`🖼️ Formatos do clicker por imagem (${m.formas.filter((x) => x.ativa).length})`}>
+        <p className="text-xs opacity-60">Os desenhos prontos que o cliente escolhe (a peça toma a forma do desenho). O emoji é só para a prévia — se quiser, ponha a foto da peça real.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {m.formas.map((x) => (
+            <div key={x.id} className="flex flex-wrap items-center gap-2 rounded-xl border bg-stone-50 p-2 text-sm" style={{ opacity: x.ativa ? 1 : 0.55 }}>
+              {check("", x.ativa, (v) => mudarItem("formas", x.id, { ativa: v }))}
+              <input className={`${inp} w-12 text-center text-lg`} value={x.emoji} maxLength={4} onChange={(e) => mudarItem("formas", x.id, { emoji: e.target.value })} aria-label="Emoji" />
+              <input className={`${inp} min-w-0 flex-1`} value={x.nome} onChange={(e) => mudarItem("formas", x.id, { nome: e.target.value })} />
+              <input className={`${inp} w-24`} value={x.grupo} onChange={(e) => mudarItem("formas", x.id, { grupo: e.target.value })} placeholder="Grupo" />
+              <button type="button" onClick={() => remover("formas", x.id)} className="text-red-600">🗑️</button>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => mudar({ formas: [...m.formas, { id: novoId(), nome: "Novo formato", emoji: "✿", grupo: "Fofinhos", ativa: true }] })} className="rounded-full border px-3 py-1.5 text-sm">➕ Formato</button>
+          <button type="button" onClick={() => mudar({ formas: [...m.formas, ...FORMAS_PADRAO.filter((p) => !m.formas.some((x) => x.id === p.id))] })} className="rounded-full border px-3 py-1.5 text-sm">↩️ Repor os formatos padrão</button>
+        </div>
+      </Bloco>
+
       <Bloco titulo={`🎁 Kits prontos (${m.kits.length})`}>
         <p className="text-xs opacity-60">Para quem não quer montar do zero. O cliente toca no kit e tudo já vem escolhido, com o desconto. Monte as teclas do kit aqui embaixo.</p>
         {m.kits.map((k) => {
@@ -240,7 +306,7 @@ function Conteudo() {
           const letra = m.keycaps.find((x) => x.tipo === "letra");
           return linha(k.id, () => remover("kits", k.id), <>
             <div className="flex flex-wrap items-center gap-3">
-              <PreviaClicker corBase={hex(k.corBase)} teclas={k.teclas.map((tc) => ({ cor: hex(tc.cor), legenda: legendaDe(tc) }))} chaveiro={b?.chaveiro} largura={Math.min(260, 70 + k.teclas.length * 40)} />
+              <PreviaClicker corBase={hex(k.corBase)} teclas={k.teclas.map((tc) => ({ cor: hex(tc.cor), legenda: legendaDaTecla(m, tc), corLegenda: tc.corLegenda ? hex(tc.corLegenda) : null }))} layout={k.layout} chaveiro={b?.chaveiro} largura={Math.min(260, 70 + k.teclas.length * 40)} />
               <span className="text-sm">Preço do kit: <b>{formatarPreco(precoDoKit(k))}</b></span>
             </div>
             <div className="grid gap-2 sm:grid-cols-4">
@@ -249,6 +315,7 @@ function Conteudo() {
               <label className="flex items-center gap-1 text-xs">Desconto %<input className={`${inp} w-full`} inputMode="numeric" value={k.desconto} onChange={(e) => mudarItem("kits", k.id, { desconto: inteiro(e.target.value) })} /></label>
               <select className={inp} value={k.baseId} onChange={(e) => mudarItem("kits", k.id, { baseId: e.target.value })}>{m.bases.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
               <select className={inp} value={k.corBase ?? ""} onChange={(e) => mudarItem("kits", k.id, { corBase: e.target.value })}><option value="">Cor da base…</option>{m.cores.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+              <select className={inp} value={k.layout ?? "fileira"} onChange={(e) => mudarItem("kits", k.id, { layout: e.target.value as LayoutId })}>{LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}</select>
               {check("Ativo", k.ativo, (v) => mudarItem("kits", k.id, { ativo: v }))}
               {check("🌟 Clicker do mês", !!k.doMes, (v) => mudar({ kits: m.kits.map((x) => ({ ...x, doMes: x.id === k.id ? v : false })) }))}
             </div>
@@ -261,6 +328,8 @@ function Conteudo() {
                     <b className="w-5 text-center">{i + 1}</b>
                     <select className={inp} value={tc.capId} onChange={(e) => mudarTeclas(k.teclas.map((x, j) => (j === i ? { ...x, capId: e.target.value } : x)))}>{m.keycaps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
                     <select className={inp} value={tc.cor ?? ""} onChange={(e) => mudarTeclas(k.teclas.map((x, j) => (j === i ? { ...x, cor: e.target.value } : x)))}>{m.cores.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+                    <select className={inp} value={tc.corLegenda ?? ""} onChange={(e) => mudarTeclas(k.teclas.map((x, j) => (j === i ? { ...x, corLegenda: e.target.value || null } : x)))} title="Cor da letra/símbolo"><option value="">letra: auto</option>{m.cores.map((c) => <option key={c.id} value={c.id}>letra {c.nome}</option>)}</select>
+                    {cap?.tipo === "simbolo" && !cap.simbolo && <input className={`${inp} w-14 text-center text-lg`} value={tc.legenda} maxLength={4} onChange={(e) => mudarTeclas(k.teclas.map((x, j) => (j === i ? { ...x, legenda: e.target.value } : x)))} placeholder="❤" />}
                     {cap?.tipo === "letra" && <input className={`${inp} w-16 text-center font-bold uppercase`} value={tc.legenda} maxLength={m.maxLegenda} onChange={(e) => mudarTeclas(k.teclas.map((x, j) => (j === i ? { ...x, legenda: limparLegenda(e.target.value, m.maxLegenda) } : x)))} placeholder="A" />}
                     <button type="button" onClick={() => mudarTeclas(k.teclas.filter((_, j) => j !== i))} className="ml-auto px-1 text-red-600" aria-label="Tirar tecla">✕</button>
                   </div>

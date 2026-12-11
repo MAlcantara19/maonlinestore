@@ -1,7 +1,7 @@
 att 40 ma online store - clicker de teclas, páginas personalizáveis, sobre + como é feito, categorias fechadas e planejamento do mês
 =====================================================================
 1 PASSO NO BANCO (Supabase DA LOJA → SQL Editor):
-  supabase/att 40 ma online store - paginas personalizaveis.sql
+  supabase/att 40 ma online store - clicker de teclas, paginas personalizaveis e planejamento do mes.sql
   (só cria um lugar para guardar a personalização das páginas)
 
 O QUE MUDOU

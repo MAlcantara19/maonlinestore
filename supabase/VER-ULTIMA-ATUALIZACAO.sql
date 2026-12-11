@@ -1,7 +1,7 @@
 -- =====================================================================
 -- QUAL FOI A ÚLTIMA ATUALIZAÇÃO RODADA NA LOJA? (só LÊ, não muda nada)
 -- Cole no SQL Editor do Supabase DA LOJA e clique em Run.
--- (att 20 a 40 ma online store; a 38 e a 39 não têm SQL) Cada linha diz se a atualização está no banco (✅) ou falta (❌).
+-- (att 20 a 40 ma online store; a 38, 39 e 41 não têm SQL. Da 40 em diante também dá: select * from atualizacoes_sql order by rodada_em desc;) Cada linha diz se a atualização está no banco (✅) ou falta (❌).
 -- A "próxima a rodar" é a primeira ❌ da lista.
 -- =====================================================================
 with checagem(atualizacao, ok) as (values

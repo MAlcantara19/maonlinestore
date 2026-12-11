@@ -1,0 +1,27 @@
+att 41 ma online store - clicker igual ao gerador (teclas, texto e imagem, simbolos, perfil, textura, fontes e argola)
+=====================================================================
+SEM SQL. (Se ainda não rodou: att 40 ma online store - clicker de teclas,
+paginas personalizaveis e planejamento do mes.sql)
+
+O QUE MUDOU NO "MONTE SEU CLICKER"
+  Três tipos, como no Gerador de Clicker:
+   ⌨️ Teclas (blocos): fileira, coluna, grade, WASD ou setas. Cada tecla
+      pode ser lisa, letra ou SÍMBOLO (biblioteca com 128 símbolos em
+      8 grupos e busca: carinhas, bichinhos, esportes, música e arte...).
+   🔤 Texto: uma tecla grandona com 1 ou 2 linhas.
+   🖼️ Imagem: a peça no formato de um desenho (patinha, coração,
+      Natal, Halloween, verão...) ou da FOTO que o cliente manda.
+  Acabamento: cor do corpo, textura (lisa, pontinhos, ripada...), altura
+  da tecla (low profile = padrão, tradicional), fonte, letra fina/grossa,
+  tamanho da letra e do símbolo (pode transbordar), cor da letra e lado
+  da argola do chaveiro (+ mm para o lado).
+  No pedido e no WhatsApp vai a FICHA do clicker, com os nomes do
+  gerador entre parênteses, para refazer igualzinho na impressão.
+
+NO PAINEL → 🖐️ Monte seu clicker
+  - O exemplo novo já aparece: confira os preços e toque em SALVAR.
+  - "🛠️ Opções do gerador": ligar/desligar e pôr acréscimo em cada
+    perfil de tecla e textura (Thocky, Diamante, Frisos e Zigue-zague
+    começam desligados), escolher as fontes.
+  - "🖼️ Formatos do clicker por imagem": ligar/desligar, criar novos.
+  - Cada modelo escolhe o tipo (teclas, texto ou imagem).
