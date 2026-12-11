@@ -11,7 +11,7 @@
 // =====================================================================
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ENFEITES, FONTES_TITULO, TEMAS, corDeLeitura, escurecer, mistura, sorteio, type Enfeite, type Tema } from "@/lib/catalogo";
-import { A, A_FEED, IDEIAS, L, NOTAS, desenharCena, fmt, ideiaDoDia, legendaPronta, paraFeed, textoIdeia, type Canto, type Cena, type Config, type EstiloPreco, type Moldura, type Ordem, type Origem, type ProdutoConteudo } from "@/lib/conteudo";
+import { A, A_FEED, IDEIAS, L, MESES, NOTAS, desenharCena, fmt, ideiaDoDia, legendaPronta, paraFeed, textoIdeia, type Canto, type Cena, type Config, type EstiloPreco, type Moldura, type Ordem, type Origem, type ProdutoConteudo } from "@/lib/conteudo";
 
 type Loja = { nome: string; slug: string; cor: string; logo_url: string | null; instagram: string | null };
 type Colecao = { id: string; nome: string };
@@ -27,7 +27,7 @@ const carregar = (src: string | null) => {
   return imagens.get(src)!;
 };
 const limparInsta = (s: string | null | undefined) => (s ?? "").trim().replace(/^@/, "").replace(/.*instagram\.com\//, "").replace(/[/?].*$/, "");
-const GRUPOS = ["Preço", "Natal e fim de ano", "Engajamento", "Loja"] as const;
+const GRUPOS = ["Preço", "Natal e fim de ano", "Datas do ano", "Engajamento", "Loja"] as const;
 const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 export default function GeradorConteudo({ loja, produtos, colecoes, site }: { loja: Loja; produtos: ProdutoConteudo[]; colecoes: Colecao[]; site: string }) {
@@ -131,9 +131,9 @@ export default function GeradorConteudo({ loja, produtos, colecoes, site }: { lo
     tema, loja: loja.nome, instagram: limparInsta(visual.instagram) || null,
     link: `${site.replace(/^https?:\/\//, "")}/${loja.slug}`, preco, modo: ideia.modo ?? "normal", total, ranking: !!ideia.ranking,
     nota: ideia.nota && nota ? valor : null,
-    titulo: textoIdeia(titulo, { valor, loja: loja.nome, qtd: escolhidos.length }),
-    frase: textoIdeia(frase, { valor, loja: loja.nome, qtd: escolhidos.length }),
-    final: textoIdeia(final, { valor, loja: loja.nome, qtd: escolhidos.length }),
+    titulo: textoIdeia(titulo, { valor, loja: loja.nome, qtd: escolhidos.length, alvo: ideia.alvo }),
+    frase: textoIdeia(frase, { valor, loja: loja.nome, qtd: escolhidos.length, alvo: ideia.alvo }),
+    final: textoIdeia(final, { valor, loja: loja.nome, qtd: escolhidos.length, alvo: ideia.alvo }),
     estiloPreco: visual.estiloPreco, moldura: visual.moldura, legendas, selo: visual.selo, semLogo: visual.semLogo, canto: visual.canto,
   };
 
@@ -241,6 +241,10 @@ export default function GeradorConteudo({ loja, produtos, colecoes, site }: { lo
     else { const a = document.createElement("a"); a.href = video.url; a.download = f.name; a.click(); }
   }
 
+  // 🗓️ Planejamento do mês (datas, ideias de produto e posts da época)
+  const [mesVer, setMesVer] = useState(() => new Date().getMonth());
+  const [listaCopiada, setListaCopiada] = useState(false);
+  const mes = MESES[mesVer];
   // 📅 Calendário: próximos 7 dias
   const dias = Array.from({ length: 7 }, (_, k) => { const d = new Date(); d.setDate(d.getDate() + k); return d; });
   const chaveDia = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -254,6 +258,40 @@ export default function GeradorConteudo({ loja, produtos, colecoes, site }: { lo
 
   return (
     <div className="space-y-4 text-stone-900">
+      {/* 🗓️ Planejamento do mês */}
+      <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <h2 className="flex-1 font-bold">🗓️ Planejamento do mês</h2>
+          <button type="button" onClick={() => setMesVer((x) => (x + 11) % 12)} className="rounded-full border px-3 py-1 text-sm" aria-label="Mês anterior">←</button>
+          <b className="min-w-[8rem] text-center">{mes.emoji} {mes.nome}</b>
+          <button type="button" onClick={() => setMesVer((x) => (x + 1) % 12)} className="rounded-full border px-3 py-1 text-sm" aria-label="Próximo mês">→</button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs font-bold uppercase tracking-wide opacity-60">📌 Datas do mês</p>
+            <ul className="mt-1 space-y-0.5 text-sm">{mes.datas.map((d) => <li key={d}>• {d}</li>)}</ul>
+          </div>
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs font-bold uppercase tracking-wide opacity-60">💡 Produtos para lançar</p>
+            <ul className="mt-1 space-y-0.5 text-sm">{mes.produtos.map((p) => <li key={p}>• {p}</li>)}</ul>
+            <button type="button" onClick={() => { navigator.clipboard.writeText(`Ideias de produtos para ${mes.nome}:\n${mes.produtos.map((p) => `- ${p}`).join("\n")}`).then(() => { setListaCopiada(true); setTimeout(() => setListaCopiada(false), 1500); }, () => {}); }}
+              className="mt-2 rounded-full border bg-white px-3 py-1 text-xs font-semibold">{listaCopiada ? "✓ Copiado!" : "📋 Copiar lista"}</button>
+            <p className="mt-1 text-[11px] opacity-60">Dica: crie uma coleção com o nome da data (ex.: “Verão”, “Dia dos Pais”) e os posts já puxam os produtos dela.</p>
+          </div>
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs font-bold uppercase tracking-wide opacity-60">📲 Posts prontos da época</p>
+            <div className="mt-1 grid gap-1.5">
+              {mes.ideias.map((id) => { const i = IDEIAS.find((x) => x.id === id); if (!i) return null; return (
+                <button key={id} type="button" onClick={() => { escolherIdeia(id); document.getElementById("gerador-previa")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                  className="flex items-center gap-2 rounded-lg border bg-white px-2 py-1.5 text-left text-xs" style={ideiaId === id ? { borderColor: cor, background: `${cor}12` } : {}}>
+                  <span className="text-lg">{i.emoji}</span><span className="flex-1"><b className="block">{i.nome}</b><span className="opacity-60">{i.dica}</span></span><span className="font-bold" style={{ color: cor }}>Fazer →</span>
+                </button>
+              ); })}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 📅 Calendário de posts */}
       <section className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-2 font-bold">📅 Um Story por dia — sugestões da semana</h2>
@@ -274,7 +312,7 @@ export default function GeradorConteudo({ loja, produtos, colecoes, site }: { lo
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[25rem_minmax(0,1fr)]">
+      <div id="gerador-previa" className="grid scroll-mt-4 gap-4 lg:grid-cols-[25rem_minmax(0,1fr)]">
         <aside className="min-w-0 space-y-4">
           <section className="rounded-2xl bg-white p-4 shadow-sm">
             <h2 className="mb-2 font-bold">1. Ideia (trend)</h2>

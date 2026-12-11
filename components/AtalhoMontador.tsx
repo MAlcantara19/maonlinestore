@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabaseNavegador } from "@/lib/supabase-navegador";
+import { lerMontador } from "@/lib/montador";
 
 type Info = { titulo: string; subtitulo: string } | null;
 const cache = new Map<string, Promise<Info>>();
@@ -16,8 +17,11 @@ function buscar(slug: string) {
   if (!cache.has(slug)) {
     cache.set(slug, new Promise((ok) => {
       supabaseNavegador().from("lojas").select("montador").eq("slug", slug).maybeSingle()
-        .then(({ data, error }: { data: { montador: { ativo?: boolean; titulo?: string; subtitulo?: string } | null } | null; error: unknown }) =>
-          ok(!error && data?.montador?.ativo ? { titulo: data.montador.titulo || "Monte seu clicker", subtitulo: data.montador.subtitulo || "" } : null), () => ok(null));
+        .then(({ data, error }: { data: { montador: unknown } | null; error: unknown }) => {
+          // lerMontador: montador antigo (peça + acessórios) já vem com os textos novos (teclas)
+          const m = error ? null : lerMontador(data?.montador);
+          ok(m?.ativo ? { titulo: m.titulo || "Monte seu clicker", subtitulo: m.subtitulo || "" } : null);
+        }, () => ok(null));
     }));
   }
   return cache.get(slug)!;
@@ -45,7 +49,7 @@ export default function AtalhoMontador({ slug, cor, jeito, aoClicar }: { slug: s
       <span className="text-4xl drop-shadow">🖐️</span>
       <span className="min-w-0 flex-1">
         <b className="block text-lg leading-tight" style={{ fontFamily: "'Baloo 2', 'Comic Sans MS', sans-serif" }}>{info.titulo}</b>
-        <span className="block text-sm opacity-95">{info.subtitulo || "Escolha a peça, os acessórios e as cores!"}</span>
+        <span className="block text-sm opacity-95">{info.subtitulo || "Escolha quantas teclas e as cores!"}</span>
       </span>
       <span className="manter-cor shrink-0 rounded-full px-3 py-1.5 text-sm font-bold" style={{ background: "#fff", color: cor }}>Montar →</span>
     </Link>

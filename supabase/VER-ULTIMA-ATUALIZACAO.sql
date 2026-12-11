@@ -1,7 +1,7 @@
 -- =====================================================================
 -- QUAL FOI A ÚLTIMA ATUALIZAÇÃO RODADA NA LOJA? (só LÊ, não muda nada)
 -- Cole no SQL Editor do Supabase DA LOJA e clique em Run.
--- (att 20 a 37 ma online store) Cada linha diz se a atualização está no banco (✅) ou falta (❌).
+-- (att 20 a 40 ma online store; a 38 e a 39 não têm SQL) Cada linha diz se a atualização está no banco (✅) ou falta (❌).
 -- A "próxima a rodar" é a primeira ❌ da lista.
 -- =====================================================================
 with checagem(atualizacao, ok) as (values
@@ -22,10 +22,11 @@ with checagem(atualizacao, ok) as (values
   (34, exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'listas_presentes')),
   (35, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'montador')),
   (36, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'cashback_pct')),
-  (37, exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'creditar_cashback' and pg_get_functiondef(p.oid) like '%cancelado%'))
+  (37, exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'creditar_cashback' and pg_get_functiondef(p.oid) like '%cancelado%')),
+  (40, exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'lojas' and column_name = 'paginas'))
 )
 select atualizacao,
        case when ok then '✅ já rodada' else '❌ falta rodar' end as situacao,
-       'supabase/atualizacao-' || lpad(atualizacao::text, 2, '0') || '-...sql' as arquivo
+       'supabase/att ' || lpad(atualizacao::text, 2, '0') || ' ma online store - ....sql' as arquivo
 from checagem
 order by atualizacao;

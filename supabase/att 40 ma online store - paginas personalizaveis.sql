@@ -1,0 +1,13 @@
+-- =====================================================================
+-- att 40 ma online store - páginas personalizáveis
+-- Rodar UMA vez no SQL Editor DA LOJA. Não apaga nada. Pode rodar de novo.
+--
+-- Cria o lugar onde fica a personalização das páginas extras
+-- (painel → "📄 Páginas da loja"): Sobre nós e como é feito, Presente
+-- para quem?, Orçamento por foto, Indique e ganhe e Links da bio.
+-- Vazio = a página usa os textos padrão.
+--
+-- (O novo "Monte seu clicker" de teclas NÃO precisa de SQL: o painel
+--  já abre com o exemplo novo. É só conferir e salvar.)
+-- =====================================================================
+alter table lojas add column if not exists paginas jsonb;

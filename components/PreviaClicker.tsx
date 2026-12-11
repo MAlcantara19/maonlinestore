@@ -1,75 +1,79 @@
 // =====================================================================
-// 👀 PRÉVIA DO CLICKER — desenha a base na cor escolhida, com as letras
-// e os acessórios por cima (bolinha na cor do acessório + o símbolo).
-// Se a base tiver foto cadastrada, a foto aparece no lugar do desenho.
+// 👀 PRÉVIA DO CLICKER — desenha a base (a "carreirinha", como um
+// pedacinho de teclado) na cor escolhida, com as KEYCAPS encaixadas,
+// cada uma na sua cor e com a letra/desenho. Com argola se for chaveiro.
+// Se a base tiver foto cadastrada, ela aparece pequena ao lado.
 // =====================================================================
-import type { FormaBase } from "@/lib/montador";
 
-function escurecer(hex: string) {
+export type TeclaPrevia = { cor: string; legenda?: string };
+
+function ajustar(hex: string, fator: number) {
   const m = hex.replace("#", "").match(/.{2}/g);
-  if (!m) return hex;
-  return `#${m.map((c) => Math.round(parseInt(c, 16) * 0.72).toString(16).padStart(2, "0")).join("")}`;
+  if (!m || m.length < 3) return hex;
+  return `#${m.slice(0, 3).map((c) => {
+    const v = parseInt(c, 16);
+    const n = fator < 1 ? v * fator : v + (255 - v) * (fator - 1);
+    return Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+  }).join("")}`;
 }
+export const escura = (hex: string) => {
+  const m = hex.replace("#", "").match(/.{2}/g);
+  if (!m) return false;
+  const [r, g, b] = m.map((c) => parseInt(c, 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b < 150;
+};
 
-function Forma({ forma, cor }: { forma: FormaBase; cor: string }) {
-  const p = { fill: cor, stroke: escurecer(cor), strokeWidth: 4 };
-  switch (forma) {
-    case "quadrado": return <rect x="32" y="40" width="136" height="136" rx="30" {...p} />;
-    case "coracao": return <path d="M100 178 C 18 122, 22 48, 70 48 C 88 48, 100 60, 100 74 C 100 60, 112 48, 130 48 C 178 48, 182 122, 100 178 Z" {...p} />;
-    case "pata": return (
-      <g {...p}>
-        <ellipse cx="100" cy="132" rx="56" ry="44" />
-        <circle cx="48" cy="82" r="19" /><circle cx="80" cy="56" r="20" /><circle cx="120" cy="56" r="20" /><circle cx="152" cy="82" r="19" />
-      </g>
-    );
-    case "controle": return (
-      <g>
-        <path d="M45 70 h110 a38 38 0 0 1 36 50 l-12 38 a20 20 0 0 1 -34 6 l-18 -22 h-54 l-18 22 a20 20 0 0 1 -34 -6 l-12 -38 a38 38 0 0 1 36 -50 z" {...p} />
-        <path d="M58 98 h10 v-10 h10 v10 h10 v10 h-10 v10 h-10 v-10 h-10 z" fill="#ffffff99" />
-        <circle cx="138" cy="94" r="6" fill="#ffffff99" /><circle cx="152" cy="108" r="6" fill="#ffffff99" />
-      </g>
-    );
-    case "estrela": return <polygon points="100,28 121,78 176,82 134,118 147,172 100,143 53,172 66,118 24,82 79,78" strokeLinejoin="round" {...p} />;
-    case "nuvem": return <path d="M52 150 a32 32 0 0 1 4 -64 a42 42 0 0 1 80 -10 a34 34 0 0 1 16 74 z" {...p} />;
-    default: return <circle cx="100" cy="108" r="74" {...p} />;
-  }
-}
+const TAM = 64; // tamanho de cada tecla
+const VAO = 8; // espaço entre teclas
+const BORDA = 14; // borda da base em volta das teclas
 
-// Onde os acessórios "grudam" na peça (em volta do centro)
-const VAGAS = [[100, 46], [148, 70], [160, 124], [136, 164], [64, 164], [40, 124], [52, 70], [100, 176], [100, 108], [76, 116], [124, 116], [100, 86]];
-
-export default function PreviaClicker({ forma, cor, foto, letras, corLetras, simbolos, complementos, chaveiro, tamanho = 220 }: {
-  forma: FormaBase; cor: string; foto?: string | null; letras?: string; corLetras?: string;
-  simbolos: { emoji: string; cor: string | null }[]; complementos: string[]; chaveiro?: boolean; tamanho?: number;
+export default function PreviaClicker({ corBase, teclas, chaveiro, largura = 320, rotulo = "Prévia do clicker" }: {
+  corBase: string; teclas: TeclaPrevia[]; chaveiro?: boolean; largura?: number; rotulo?: string;
 }) {
-  const texto = (letras ?? "").trim().toUpperCase().slice(0, 10);
-  const fonte = texto.length <= 3 ? 44 : texto.length <= 5 ? 34 : texto.length <= 7 ? 26 : 21;
-  const temLetras = !!texto;
-  // Com letras no meio, os símbolos ficam só em volta
-  const vagas = temLetras ? VAGAS.slice(0, 8) : VAGAS;
+  const n = Math.max(1, teclas.length);
+  const argola = chaveiro ? 46 : 0;
+  const larguraBase = BORDA * 2 + n * TAM + (n - 1) * VAO;
+  const alturaBase = BORDA * 2 + TAM;
+  const W = larguraBase + argola + 8;
+  const H = alturaBase + 22; // espaço para a sombra/altura da base
+  const x0 = argola + 4;
+  const y0 = 6;
+  const altura = Math.round((largura * H) / W);
   return (
-    <svg viewBox="0 0 200 200" width={tamanho} height={tamanho} role="img" aria-label="Prévia da montagem" className="drop-shadow-lg">
-      {(chaveiro || complementos.length > 0) && <circle cx="100" cy="14" r="11" fill="none" stroke="#a8a29e" strokeWidth="5" />}
-      {foto ? (
-        <>
-          <defs><clipPath id="recorte-base"><circle cx="100" cy="108" r="78" /></clipPath></defs>
-          <circle cx="100" cy="108" r="80" fill={cor} />
-          <image href={foto} x="22" y="30" width="156" height="156" clipPath="url(#recorte-base)" preserveAspectRatio="xMidYMid slice" />
-        </>
-      ) : <Forma forma={forma} cor={cor} />}
-      {/* brilho, para parecer plástico */}
-      <ellipse cx="74" cy="70" rx="22" ry="10" fill="#ffffff" opacity="0.35" transform="rotate(-25 74 70)" />
-      {temLetras && (
-        <text x="100" y={112 + fonte * 0.35} textAnchor="middle" fontFamily="'Baloo 2', 'Comic Sans MS', sans-serif" fontWeight="800" fontSize={fonte}
-          fill={corLetras ?? "#ffffff"} stroke={escurecer(corLetras ?? "#ffffff")} strokeWidth="1.2">{texto}</text>
-      )}
-      {simbolos.slice(0, vagas.length).map((s, i) => (
-        <g key={i} transform={`translate(${vagas[i][0]} ${vagas[i][1]})`}>
-          {s.cor && <circle r="15" fill={s.cor} stroke="#ffffff" strokeWidth="2.5" />}
-          <text textAnchor="middle" y="7" fontSize="19">{s.emoji}</text>
+    <svg viewBox={`0 0 ${W} ${H}`} width={largura} height={altura} role="img" aria-label={rotulo} className="max-w-full drop-shadow-lg" style={{ height: "auto" }}>
+      {/* Argola do chaveiro */}
+      {chaveiro && (
+        <g>
+          <rect x={x0 - 14} y={y0 + alturaBase / 2 - 9} width="22" height="18" rx="9" fill={ajustar(corBase, 0.85)} />
+          <circle cx={x0 - 26} cy={y0 + alturaBase / 2} r="18" fill="none" stroke="#b9b9be" strokeWidth="5" />
+          <circle cx={x0 - 26} cy={y0 + alturaBase / 2} r="18" fill="none" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="1.5" />
         </g>
-      ))}
-      {complementos.slice(0, 2).map((c, i) => <text key={i} x={i ? 126 : 74} y="22" textAnchor="middle" fontSize="16">{c}</text>)}
+      )}
+      {/* Base: lateral (altura) + tampo */}
+      <rect x={x0} y={y0 + 10} width={larguraBase} height={alturaBase} rx="16" fill={ajustar(corBase, 0.7)} />
+      <rect x={x0} y={y0} width={larguraBase} height={alturaBase} rx="16" fill={corBase} stroke={ajustar(corBase, 0.8)} strokeWidth="2" />
+      {/* "Buraco" onde as teclas encaixam */}
+      <rect x={x0 + BORDA - 5} y={y0 + BORDA - 5} width={larguraBase - (BORDA - 5) * 2} height={TAM + 10} rx="10" fill={ajustar(corBase, 0.62)} />
+      {teclas.map((tc, i) => {
+        const x = x0 + BORDA + i * (TAM + VAO);
+        const y = y0 + BORDA;
+        const lateral = ajustar(tc.cor, 0.78);
+        const topo = ajustar(tc.cor, 1.08);
+        const legenda = (tc.legenda ?? "").slice(0, 4);
+        const fonte = legenda.length <= 1 ? 26 : legenda.length === 2 ? 20 : legenda.length === 3 ? 15 : 12;
+        return (
+          <g key={i}>
+            {/* saia da tecla (mais escura) e o topo côncavo (mais claro) */}
+            <rect x={x} y={y} width={TAM} height={TAM} rx="9" fill={lateral} />
+            <rect x={x + 8} y={y + 5} width={TAM - 16} height={TAM - 18} rx="7" fill={topo} />
+            <rect x={x + 11} y={y + 8} width={TAM - 22} height="6" rx="3" fill="#ffffff" opacity="0.28" />
+            {legenda && (
+              <text x={x + TAM / 2} y={y + 5 + (TAM - 18) / 2 + fonte * 0.36} textAnchor="middle" fontFamily="system-ui, 'Segoe UI', Arial, sans-serif" fontWeight="800"
+                fontSize={fonte} fill={escura(tc.cor) ? "#ffffff" : "#2b2b2e"}>{legenda}</text>
+            )}
+          </g>
+        );
+      })}
     </svg>
   );
 }

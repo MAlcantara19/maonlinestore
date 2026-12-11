@@ -1,0 +1,32 @@
+att 40 ma online store - clicker de teclas, páginas personalizáveis, sobre + como é feito, categorias fechadas e planejamento do mês
+=====================================================================
+1 PASSO NO BANCO (Supabase DA LOJA → SQL Editor):
+  supabase/att 40 ma online store - paginas personalizaveis.sql
+  (só cria um lugar para guardar a personalização das páginas)
+
+O QUE MUDOU
+  ⌨️ MONTE SEU CLICKER virou clicker de TECLAS (keycaps de teclado):
+     - Base em fileira ("carreirinha") de 1 a 10 teclas (o painel define o máximo).
+     - Em cada espaço vai uma tecla: lisa, com letra ou com desenho, na cor que quiser.
+     - Atalhos: "Escrever uma palavra" (cada letra vira uma tecla) e "Mesma cor em todas".
+     - O preço cresce com o número de teclas: base + preço por espaço + cada tecla.
+     - Prévia nova: a fileira com as teclas encaixadas (e argola, se for chaveiro).
+     - Kits novos: Trio clássico, LOVE, Gamer (WASD), Click único, Fofura.
+     - Lembrancinhas: cada nome vira um clicker com uma tecla por letra.
+     - No painel → 🖐️ Monte seu clicker: confira os preços e toque em SALVAR
+       (o montador antigo, de peça + acessórios, foi trocado pelo exemplo novo).
+  📄 PAINEL → "📄 Páginas da loja" (novo): personalize num lugar só
+     - Sobre nós e como é feito: título, história, até 4 fotos, passo a passo
+       (com foto em cada passo, se quiser), dúvidas e produtos em destaque.
+     - Presente para quem?, Orçamento por foto e Indique e ganhe: ligar/desligar,
+       título e texto. Página desligada some do menu da loja.
+     - Links da bio: recado em destaque, links extras e quais botões aparecem.
+     (Os links soltos dessas páginas saíram do menu do painel.)
+  💜 "Sobre a loja" e "Como é feito" viraram UMA página: /vitraforma/sobre
+     (o link antigo /como-e-feito leva para lá).
+  🗂️ Menu da loja: "Categorias" começa FECHADO (toque no título para abrir).
+  📲 Marketing e Stories: "🗓️ Planejamento do mês" no topo — datas do mês,
+     ideias de PRODUTOS para lançar e posts prontos da época (verão e praia,
+     volta às aulas, carnaval, Dia das Mães, Namorados, Pais, Crianças,
+     Halloween, Black Friday...). O calendário da semana usa essas ideias.
+     Dica: crie uma coleção com o nome da data (ex.: "Verão") e o post puxa os produtos dela.

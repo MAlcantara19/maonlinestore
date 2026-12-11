@@ -13,6 +13,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ItemMenu } from "@/lib/menu";
 import AtalhoMontador from "@/components/AtalhoMontador";
+import { supabaseNavegador } from "@/lib/supabase-navegador";
+import { lerPaginas } from "@/lib/paginas";
+
+// Páginas extras ligadas/desligadas no painel (📄 Páginas da loja) — lembra entre as páginas
+type Ligadas = { presentePara: boolean; orcamento: boolean; indique: boolean };
+const paginasLigadas = new Map<string, Ligadas>();
 
 type Props = { slug: string; cor: string; corSecundaria: string | null; menu: ItemMenu[]; whatsapp?: string | null };
 
@@ -20,6 +26,18 @@ export default function MenuLateral({ slug, cor, corSecundaria, menu, whatsapp }
   const [aberto, setAberto] = useState(true); // barra lateral do computador
   const [gaveta, setGaveta] = useState(false); // gaveta do celular
   const [expandidos, setExpandidos] = useState<string[]>([]); // categorias abertas
+  // Grupos do menu: "Categorias" começa FECHADO (toque no título para abrir)
+  const [ligadas, setLigadas] = useState<Ligadas>(paginasLigadas.get(slug) ?? { presentePara: true, orcamento: true, indique: true });
+  useEffect(() => {
+    if (paginasLigadas.has(slug)) return;
+    supabaseNavegador().from("lojas").select("paginas").eq("slug", slug).maybeSingle()
+      .then(({ data, error }: { data: { paginas?: unknown } | null; error: unknown }) => {
+        const p = lerPaginas(error ? null : data?.paginas);
+        const l = { presentePara: p.presentePara.ativo, orcamento: p.orcamento.ativo, indique: p.indique.ativo };
+        paginasLigadas.set(slug, l); setLigadas(l);
+      }, () => {});
+  }, [slug]);
+  const [gruposAbertos, setGruposAbertos] = useState<Record<string, boolean>>({ destaques: true, categorias: false, colecoes: true });
 
   // Lembra se a pessoa deixou a barra aberta ou fechada da última vez.
   useEffect(() => {
@@ -63,14 +81,13 @@ export default function MenuLateral({ slug, cor, corSecundaria, menu, whatsapp }
         <Link href={`/${slug}`} onClick={aoClicar} className={item}>🏠 Início da loja</Link>
         <button type="button" onClick={() => { aoClicar?.(); window.dispatchEvent(new Event("abrir-carrinho")); }} className={`${item} w-full text-left`}>🛒 Meu carrinho</button>
         <Link href={`/${slug}/favoritos`} onClick={aoClicar} className={item}>❤️ Meus favoritos</Link>
-        <Link href={`/${slug}/presente-para`} onClick={aoClicar} className={item}>🎁 Presente para quem?</Link>
-        <Link href={`/${slug}/orcamento`} onClick={aoClicar} className={item}>📸 Orçamento por foto</Link>
-        <Link href={`/${slug}/indique`} onClick={aoClicar} className={item}>🤝 Indique e ganhe</Link>
-        <Link href={`/${slug}/como-e-feito`} onClick={aoClicar} className={item}>🛠️ Como é feito</Link>
+        {ligadas.presentePara && <Link href={`/${slug}/presente-para`} onClick={aoClicar} className={item}>🎁 Presente para quem?</Link>}
+        {ligadas.orcamento && <Link href={`/${slug}/orcamento`} onClick={aoClicar} className={item}>📸 Orçamento por foto</Link>}
+        {ligadas.indique && <Link href={`/${slug}/indique`} onClick={aoClicar} className={item}>🤝 Indique e ganhe</Link>}
         {whatsapp && (
           <a href={linkWhatsApp(whatsapp.replace(/\D/g, ""))} target="_blank" rel="noopener noreferrer" className={item}><BolinhaTelefone tamanho={18} /> Falar no WhatsApp</a>
         )}
-        <Link href={`/${slug}/sobre`} onClick={aoClicar} className={item}><IconeCoracao cor={cor} /> Sobre a loja</Link>
+        <Link href={`/${slug}/sobre`} onClick={aoClicar} className={item}><IconeCoracao cor={cor} /> Sobre nós e como é feito</Link>
         <Link href="/parceiros" onClick={aoClicar} className={item}>🤝 Parceiros</Link>
         <Link href="/" onClick={aoClicar} className={item}>🏬 Todas as lojas</Link>
       </div>
@@ -91,8 +108,14 @@ export default function MenuLateral({ slug, cor, corSecundaria, menu, whatsapp }
         if (!doGrupo.length) return null;
         return (
           <div key={g.id}>
-            <p className="mb-1 border-b px-3 pb-1 text-xs font-bold uppercase tracking-wide" style={{ color: cor, borderColor: `${cor}33` }}>{g.titulo}</p>
-            {listaDe(doGrupo, aoClicar)}
+            <button type="button" onClick={() => setGruposAbertos((x) => ({ ...x, [g.id]: !x[g.id] }))} aria-expanded={!!gruposAbertos[g.id]}
+              className="mb-1 flex w-full items-center gap-1 border-b px-3 pb-1 text-left text-xs font-bold uppercase tracking-wide" style={{ color: cor, borderColor: `${cor}33` }}>
+              <span className="flex-1">{g.titulo} <span className="font-semibold normal-case opacity-60">({doGrupo.length})</span></span>
+              <span className="inline-block text-base leading-none transition-transform duration-300" style={{ transform: gruposAbertos[g.id] ? "rotate(90deg)" : "none" }}>›</span>
+            </button>
+            <div className="grid transition-[grid-template-rows] duration-300 ease-out" style={{ gridTemplateRows: gruposAbertos[g.id] ? "1fr" : "0fr" }}>
+              <div className="overflow-hidden">{listaDe(doGrupo, aoClicar)}</div>
+            </div>
           </div>
         );
       })}

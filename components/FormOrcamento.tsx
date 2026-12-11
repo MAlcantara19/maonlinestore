@@ -16,7 +16,7 @@ import { linkWhatsApp } from "@/lib/whatsapp";
 const LIMITE_STL_MB = 25;
 const CORES = ["Tanto faz", "Branco", "Preto", "Cinza", "Vermelho", "Azul", "Verde", "Amarelo", "Rosa", "Roxo", "Laranja", "Dourado", "Prata", "Colorido (várias)"];
 
-export default function FormOrcamento({ lojaId, slug, nomeLoja, whatsapp, cor }: { lojaId: string; slug: string; nomeLoja: string; whatsapp: string; cor: string }) {
+export default function FormOrcamento({ lojaId, slug, nomeLoja, whatsapp, cor, titulo, texto }: { lojaId: string; slug: string; nomeLoja: string; whatsapp: string; cor: string; titulo?: string; texto?: string }) {
   const [fotos, setFotos] = useState<File[]>([]);
   const [stl, setStl] = useState<File | null>(null);
   const [info, setInfo] = useState<InfoStl | null>(null);
@@ -122,8 +122,8 @@ export default function FormOrcamento({ lojaId, slug, nomeLoja, whatsapp, cor }:
   return (
     <div className="py-4 text-stone-900">
       <section className="rounded-3xl p-6 text-white shadow-lg" style={{ background: `linear-gradient(135deg, ${cor}, #0ea5e9)` }}>
-        <h1 className="text-3xl font-extrabold">📸 Orçamento por foto ou arquivo 3D</h1>
-        <p className="mt-1 max-w-xl opacity-95">Viu algo no Pinterest, no Instagram ou tem o arquivo STL? Manda aqui que a gente imprime para você.</p>
+        <h1 className="text-3xl font-extrabold">{titulo || "📸 Orçamento por foto ou arquivo 3D"}</h1>
+        <p className="mt-1 max-w-xl opacity-95">{texto || "Viu algo no Pinterest, no Instagram ou tem o arquivo STL? Manda aqui que a gente imprime para você."}</p>
       </section>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">

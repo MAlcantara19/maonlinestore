@@ -39,7 +39,7 @@ export default function QuizClicker({ kits, cor, aoEscolher }: { kits: KitMontad
   function responder(w: string[]) {
     const todas = [...palavras, ...w];
     if (passo < PERGUNTAS.length - 1) { setPalavras(todas); setPasso(passo + 1); return; }
-    const pontos = (k: KitMontador) => { const t = norm(`${k.nome} ${k.descricao} ${k.baseId} ${k.corBase ?? ""} ${Object.keys(k.acessorios).join(" ")} ${k.letras ? "nome" : ""}`); return todas.reduce((s, x) => s + (t.includes(x) ? 1 : 0), 0) + (k.doMes ? 0.5 : 0); };
+    const pontos = (k: KitMontador) => { const t = norm(`${k.nome} ${k.descricao} ${k.baseId} ${k.corBase ?? ""} ${k.teclas.map((x) => `${x.capId} ${x.cor ?? ""}`).join(" ")} ${k.teclas.some((x) => x.legenda) ? "nome letra" : ""}`); return todas.reduce((s, x) => s + (t.includes(x) ? 1 : 0), 0) + (k.doMes ? 0.5 : 0); };
     setResultado([...kits].sort((a, b) => pontos(b) - pontos(a))[0]);
   }
   function reiniciar() { setPasso(0); setPalavras([]); setResultado(null); }

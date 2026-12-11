@@ -18,7 +18,8 @@ export type Moldura = "arredondada" | "polaroid" | "circulo" | "sem";
 export type Canto = "nenhum" | "se" | "sd" | "ie" | "id"; // superior esq./dir., inferior esq./dir.
 
 export type Ideia = {
-  id: string; emoji: string; nome: string; dica: string; grupo: "Preço" | "Natal e fim de ano" | "Engajamento" | "Loja";
+  id: string; emoji: string; nome: string; dica: string; grupo: "Preço" | "Natal e fim de ano" | "Datas do ano" | "Engajamento" | "Loja";
+  alvo?: [number, number]; // data para o {dias} (mês, dia). Sem: Natal
   titulo: string; // aceita {valor} {loja} {qtd} {dias}
   frase: string; final: string;
   ate?: number | null; // preço máximo (trend "o que dá pra comprar com R$ 10")
@@ -40,6 +41,24 @@ export const IDEIAS: Ideia[] = [
   { id: "faltam-dias", grupo: "Natal e fim de ano", emoji: "⏳", nome: "Faltam X dias pro Natal", dica: "Contagem regressiva com urgência", titulo: "Faltam {dias} dias pro Natal!", frase: "E o seu presente, já garantiu? 🎁", final: "Corre que dá tempo! ⏳", colecaoComNome: /natal/i, ordem: "aleatorio", tema: "natal", preco: true },
   { id: "fim-de-ano", grupo: "Natal e fim de ano", emoji: "🥂", nome: "O que falta no seu fim de ano?", dica: "Réveillon e férias", titulo: "O que falta no seu fim de ano?", frase: "Pra fechar o ano com estilo ✨", final: "Corre que ainda dá tempo! ⏳", ordem: "aleatorio", tema: "ano-novo", preco: true },
   { id: "cada-pessoa", grupo: "Natal e fim de ano", emoji: "👨‍👩‍👧", nome: "Um presente pra cada pessoa", dica: "\"Pra amiga gamer\", \"pra mãe\"... (edite as legendas)", titulo: "Um presente pra cada pessoa da sua lista", frase: "Anota aí 📝", final: "Marca quem precisa ver isso! 👇", ordem: "aleatorio", tema: "natal-dourado", preco: true, legendas: ["Pra mãe 💐", "Pra amiga gamer 🎮", "Pro pai 💙", "Pra criançada 🧸", "Pra quem tem tudo ✨", "Pro amigo secreto 🎁", "Pra vó 💜", "Pro namorado(a) 💘"] },
+  // ---------------- Datas do ano (aparecem no planejamento do mês) ----------------
+  { id: "ano-novo-setup", grupo: "Datas do ano", emoji: "🎆", nome: "Ano novo, setup novo", dica: "Janeiro: organizar e decorar", titulo: "Ano novo, setup novo ✨", frase: "Pra começar o ano organizado (e bonito)", final: "Qual vai pro seu cantinho? 💬", colecaoComNome: /organiz|escrit[óo]rio|mesa|setup|decora/i, ordem: "aleatorio", tema: "ano-novo", preco: true },
+  { id: "verao-praia", grupo: "Datas do ano", emoji: "🏖️", nome: "Verão e praia", dica: "Itens de praia, piscina e férias", titulo: "Kit verão da {loja} 🏖️", frase: "Pra levar pra praia, piscina e viagem ☀️", final: "Qual vai na sua mala? 🧳", colecaoComNome: /praia|ver[ãa]o|piscina|f[ée]rias|viagem/i, ordem: "aleatorio", tema: "tropical", preco: true },
+  { id: "volta-aulas", grupo: "Datas do ano", emoji: "🎒", nome: "Volta às aulas", dica: "Material personalizado com nome", titulo: "Volta às aulas com estilo 🎒", frase: "Com o nome da criança, ninguém perde 😉", final: "Encomende com o nome! ✍️", colecaoComNome: /escola|aula|material|estudo|lápis|lapis/i, ordem: "menor", tema: "crianca", preco: true },
+  { id: "carnaval", grupo: "Datas do ano", emoji: "🎭", nome: "Carnaval", dica: "Acessórios e lembrancinhas de bloco", titulo: "O bloquinho tá chegando! 🎭", frase: "Acessórios que só a impressão 3D faz", final: "Garante o seu antes da folia! 🎉", colecaoComNome: /carnaval|folia|bloco/i, ordem: "aleatorio", tema: "candy", preco: true },
+  { id: "dia-mulher", grupo: "Datas do ano", emoji: "💐", nome: "Dia da Mulher (8/3)", dica: "Homenagem + presentes", titulo: "Faltam {dias} dias pro Dia da Mulher 💐", frase: "Pra celebrar as mulheres da sua vida", final: "Marque uma mulher incrível 👇", alvo: [3, 8], colecaoComNome: /mulher|m[ãa]e|feminin/i, ordem: "aleatorio", tema: "maes", preco: true },
+  { id: "pascoa", grupo: "Datas do ano", emoji: "🐰", nome: "Páscoa", dica: "Porta-ovos, coelhos, lembrancinhas", titulo: "Páscoa criativa 🐰", frase: "Além do chocolate: um mimo que fica", final: "Encomende a sua! 🥚", colecaoComNome: /p[áa]scoa|coelh/i, ordem: "aleatorio", tema: "pascoa", preco: true },
+  { id: "dia-maes", grupo: "Datas do ano", emoji: "🌷", nome: "Dia das Mães", dica: "2º domingo de maio", titulo: "Pra mãe, com carinho 🌷", frase: "Presentes que ela vai guardar pra sempre", final: "Encomende com antecedência! ⏳", colecaoComNome: /m[ãa]e/i, ordem: "aleatorio", tema: "maes", preco: true },
+  { id: "namorados", grupo: "Datas do ano", emoji: "💘", nome: "Dia dos Namorados (12/6)", dica: "Contagem + presentes a dois", titulo: "Faltam {dias} dias pro Dia dos Namorados 💘", frase: "Presente diferente, feito pra vocês", final: "Marca o mozão 👀", alvo: [6, 12], colecaoComNome: /namorad|casal|amor/i, ordem: "aleatorio", tema: "casamento", preco: true },
+  { id: "junina", grupo: "Datas do ano", emoji: "🌽", nome: "Festa junina", dica: "Lembrancinhas e decoração do arraiá", titulo: "Arraiá da {loja} 🌽", frase: "Lembrancinhas e enfeites pro seu São João", final: "Bora pro arraiá? 🎉", colecaoComNome: /junin|arrai|s[ãa]o jo[ãa]o/i, ordem: "menor", tema: "pastel", preco: true },
+  { id: "ferias", grupo: "Datas do ano", emoji: "🧸", nome: "Férias sem tédio", dica: "Julho: brinquedos e fidgets", titulo: "Férias sem tédio 🧸", frase: "Brinquedos e clickers pra criançada", final: "Qual a criançada ia amar? 💬", colecaoComNome: /brinquedo|crian[çc]a|fidget|clicker/i, ordem: "aleatorio", tema: "crianca", preco: true },
+  { id: "dia-avos", grupo: "Datas do ano", emoji: "👵", nome: "Dia dos Avós (26/7)", dica: "Homenagem aos avós", titulo: "Faltam {dias} dias pro Dia dos Avós 👵👴", frase: "Um mimo pra quem mima a gente", final: "Marque seus avós 💜", alvo: [7, 26], ordem: "aleatorio", tema: "pastel", preco: true },
+  { id: "dia-pais", grupo: "Datas do ano", emoji: "👔", nome: "Dia dos Pais", dica: "2º domingo de agosto", titulo: "Pro melhor pai do mundo 💙", frase: "Presentes criativos que ele vai usar", final: "Encomende já! ⏳", colecaoComNome: /pai/i, ordem: "aleatorio", tema: "pais", preco: true },
+  { id: "primavera", grupo: "Datas do ano", emoji: "🌸", nome: "Primavera", dica: "Setembro: flores e vasos", titulo: "Chegou a primavera 🌸", frase: "Vasos, flores e cor pra sua casa", final: "Qual combina com você? 💬", colecaoComNome: /flor|vaso|planta|primavera|jardim/i, ordem: "aleatorio", tema: "pastel", preco: true },
+  { id: "dia-criancas", grupo: "Datas do ano", emoji: "🎈", nome: "Dia das Crianças (12/10)", dica: "Contagem + brinquedos", titulo: "Faltam {dias} dias pro Dia das Crianças 🎈", frase: "Brinquedos que nenhuma loja tem", final: "Marque quem tem criança em casa 👇", alvo: [10, 12], colecaoComNome: /crian[çc]a|brinquedo|fidget|clicker/i, ordem: "menor", tema: "crianca", preco: true },
+  { id: "professores", grupo: "Datas do ano", emoji: "🍎", nome: "Dia dos Professores (15/10)", dica: "Lembrancinhas para a escola", titulo: "Obrigado, professor(a)! 🍎", frase: "Lembrancinhas com o nome de quem ensina", final: "Encomende pra turma toda! ✍️", alvo: [10, 15], colecaoComNome: /professor|escola/i, ordem: "menor", tema: "pastel", preco: true },
+  { id: "halloween", grupo: "Datas do ano", emoji: "🎃", nome: "Halloween (31/10)", dica: "Abóboras, morcegos e caveiras", titulo: "Doces ou travessuras? 🎃", frase: "Decoração assustadoramente fofa", final: "Qual você levaria? 👻", alvo: [10, 31], colecaoComNome: /halloween|ab[óo]bora|bruxa/i, ordem: "aleatorio", tema: "halloween", preco: true },
+  { id: "black-friday", grupo: "Datas do ano", emoji: "🖤", nome: "Black Friday", dica: "Só os produtos em promoção", titulo: "Black Friday na {loja} 🖤", frase: "Os preços mais baixos do ano", final: "Corre que acaba! ⚡", origem: "promocoes", ordem: "menor", tema: "black", preco: true },
   // ---------------- Engajamento ----------------
   { id: "adivinha", grupo: "Engajamento", emoji: "🤔", nome: "Adivinha o preço", dica: "A pessoa chuta e depois você revela", titulo: "Adivinha o preço? 🤔", frase: "Responde antes de ver! 👇", final: "Quantas você acertou? 💬", modo: "adivinha", ordem: "aleatorio", tema: "candy", preco: true, qtd: 4 },
   { id: "esteouaquele", grupo: "Engajamento", emoji: "⚖️", nome: "Este ou aquele?", dica: "Use com a enquete do Instagram", titulo: "Este ou aquele?", frase: "Vota aí! 👇", final: "Conta qual escolheu! 💬", modo: "esteouaquele", ordem: "aleatorio", tema: "minimal", preco: false, qtd: 6 },
@@ -66,8 +85,28 @@ export function diasAte(mes: number, dia: number, hoje = new Date()) {
   if (alvo < zero) alvo.setFullYear(alvo.getFullYear() + 1);
   return Math.round((alvo.getTime() - zero.getTime()) / 86400000);
 }
-export const textoIdeia = (t: string, v: { valor?: number | null; loja: string; qtd: number }) =>
-  t.replace("{valor}", String(v.valor ?? "")).replace("{loja}", v.loja).replace("{qtd}", String(v.qtd)).replace("{dias}", String(diasAte(12, 25)));
+export const textoIdeia = (t: string, v: { valor?: number | null; loja: string; qtd: number; alvo?: [number, number] }) =>
+  t.replace("{valor}", String(v.valor ?? "")).replace("{loja}", v.loja).replace("{qtd}", String(v.qtd)).replace("{dias}", String(diasAte(...(v.alvo ?? [12, 25]))));
+
+// ---------------------------------------------------------------------
+// 🗓️ PLANEJAMENTO DO MÊS: datas, ideias de PRODUTOS para lançar e posts
+// prontos de cada mês (aparece no topo do "Marketing e Stories").
+// ---------------------------------------------------------------------
+export type Mes = { nome: string; emoji: string; datas: string[]; produtos: string[]; ideias: string[] };
+export const MESES: Mes[] = [
+  { nome: "Janeiro", emoji: "🏖️", datas: ["1/1 Ano Novo", "Férias de verão", "Fim do mês: volta às aulas"], produtos: ["Porta-copos e bandejas de praia", "Prendedor de canga / toalha", "Organizadores de mesa e gaveta", "Etiquetas e porta-lápis com nome", "Suporte de celular para a areia", "Chaveiros de verão (sol, concha, picolé)"], ideias: ["verao-praia", "ano-novo-setup", "volta-aulas", "achadinhos"] },
+  { nome: "Fevereiro", emoji: "🎭", datas: ["Volta às aulas", "Carnaval"], produtos: ["Material escolar com nome (régua, marcador)", "Tag de mochila personalizada", "Acessórios de carnaval (tiaras, brincos leves)", "Porta-glitter", "Lembrancinhas de bloco"], ideias: ["volta-aulas", "carnaval", "adivinha", "novidades"] },
+  { nome: "Março", emoji: "💐", datas: ["8/3 Dia da Mulher", "Começo do outono"], produtos: ["Vasinhos e porta-joias", "Chaveiro com frase/nome", "Luminária com nome", "Porta-retrato"], ideias: ["dia-mulher", "marque", "esteouaquele", "vendidos"] },
+  { nome: "Abril", emoji: "🐰", datas: ["Páscoa (data muda todo ano)", "21/4 Tiradentes"], produtos: ["Porta-ovos e cestinhas", "Coelhinhos e lembrancinhas", "Forminhas de chocolate (cortadores)", "Tags para kits de Páscoa"], ideias: ["pascoa", "kit", "adivinha", "achadinhos"] },
+  { nome: "Maio", emoji: "🌷", datas: ["2º domingo: Dia das Mães"], produtos: ["Vasos e cachepôs", "Porta-joias com nome", "Luminária “Mãe”", "Porta-receitas / organizadores de cozinha", "Chaveiro com nomes dos filhos"], ideias: ["dia-maes", "cada-pessoa", "monte-comigo", "antes-depois"] },
+  { nome: "Junho", emoji: "💘", datas: ["12/6 Dia dos Namorados", "Festas juninas"], produtos: ["Luminária de casal com iniciais", "Chaveiros que se encaixam", "Clicker “LOVE”", "Lembrancinhas de arraiá", "Enfeites juninos (bandeirinhas, fogueira)"], ideias: ["namorados", "junina", "esteouaquele", "ate"] },
+  { nome: "Julho", emoji: "🧸", datas: ["Férias escolares", "26/7 Dia dos Avós"], produtos: ["Fidgets e clickers", "Quebra-cabeças e jogos 3D", "Porta-retrato para os avós", "Kits de pintar a peça"], ideias: ["ferias", "dia-avos", "vitra-clicks", "adivinha"] },
+  { nome: "Agosto", emoji: "👔", datas: ["2º domingo: Dia dos Pais"], produtos: ["Suporte de controle/headset", "Porta-chaves de parede", "Chaveiro do time", "Organizador de mesa / porta-canetas", "Abridor de garrafa personalizado"], ideias: ["dia-pais", "cada-pessoa", "ranking", "vendidos"] },
+  { nome: "Setembro", emoji: "🌸", datas: ["7/9 Independência", "Primavera (dia 22)"], produtos: ["Vasos e mini-jardins", "Flores impressas que não murcham", "Suportes de plantas", "Marcadores de jardim"], ideias: ["primavera", "antes-depois", "achadinhos", "novidades"] },
+  { nome: "Outubro", emoji: "🎈", datas: ["12/10 Dia das Crianças", "15/10 Dia dos Professores", "31/10 Halloween"], produtos: ["Brinquedos e fidgets", "Clickers com nome", "Lembrancinhas para professores", "Abóboras, morcegos e caveirinhas", "Porta-doces de Halloween"], ideias: ["dia-criancas", "professores", "halloween", "vitra-clicks"] },
+  { nome: "Novembro", emoji: "🖤", datas: ["Black Friday (última sexta)", "Começo das encomendas de Natal"], produtos: ["Kits promocionais (leve 3)", "Enfeites de Natal para pendurar", "Presépios e árvores", "Amigo secreto até R$ 30"], ideias: ["black-friday", "amigo-secreto", "natal-falta", "barato-caro"] },
+  { nome: "Dezembro", emoji: "🎄", datas: ["25/12 Natal", "31/12 Réveillon", "Amigo secreto"], produtos: ["Enfeites personalizados com nome", "Bolas de Natal com foto/nome", "Presentes de amigo secreto", "Itens de réveillon (taças, números do ano)"], ideias: ["natal-falta", "faltam-dias", "amigo-secreto", "fim-de-ano"] },
+];
 
 // 📅 Uma sugestão para cada dia (calendário de posts)
 export function ideiaDoDia(data: Date): { ideia: string; valor?: number } {
@@ -75,7 +114,9 @@ export function ideiaDoDia(data: Date): { ideia: string; valor?: number } {
   if (m === 12 && d >= 26) return [{ ideia: "fim-de-ano" }, { ideia: "achadinhos" }, { ideia: "ate", valor: 20 }][d % 3];
   if (m === 12 && d >= 17) return [{ ideia: "faltam-dias" }, { ideia: "natal-presentes", valor: 50 }, { ideia: "cada-pessoa" }, { ideia: "amigo-secreto", valor: 30 }][d % 4];
   if (m === 12) return [{ ideia: "natal-falta" }, { ideia: "ate", valor: 20 }, { ideia: "amigo-secreto", valor: 30 }, { ideia: "adivinha" }, { ideia: "natal-presentes", valor: 50 }, { ideia: "esteouaquele" }, { ideia: "ranking" }][sem];
-  return [{ ideia: "achadinhos" }, { ideia: "ate", valor: 10 }, { ideia: "adivinha" }, { ideia: "novidades" }, { ideia: "esteouaquele" }, { ideia: "ate", valor: 50 }, { ideia: "vendidos" }][sem];
+  // Outros meses: mistura as ideias da época (planejamento do mês) com as de sempre
+  const doMes = MESES[m - 1].ideias;
+  return [{ ideia: doMes[0] }, { ideia: "ate", valor: 10 }, { ideia: doMes[1] ?? "adivinha" }, { ideia: "novidades" }, { ideia: doMes[2] ?? "esteouaquele" }, { ideia: doMes[3] ?? "achadinhos" }, { ideia: "vendidos" }][sem];
 }
 
 // ---------------------------------------------------------------------

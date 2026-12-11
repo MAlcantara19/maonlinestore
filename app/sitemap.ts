@@ -31,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // 🎁 "Presente para..." e páginas da loja (atualização 36)
       paginas.push({ url: `${base}/${l.slug}/presente-para`, changeFrequency: "weekly", priority: 0.7 });
       PUBLICOS.forEach((pb) => paginas.push({ url: `${base}/${l.slug}/presente-para/${pb.id}`, changeFrequency: "weekly", priority: 0.7 }));
-      ["orcamento", "como-e-feito", "indique"].forEach((pg) => paginas.push({ url: `${base}/${l.slug}/${pg}`, changeFrequency: "monthly", priority: 0.5 }));
+      ["orcamento", "sobre", "indique"].forEach((pg) => paginas.push({ url: `${base}/${l.slug}/${pg}`, changeFrequency: "monthly", priority: 0.5 }));
     });
     (produtos ?? []).forEach((p: { id: string; loja_id: string; atualizado_em: string | null; criado_em: string }) => {
       const slug = slugDe.get(p.loja_id);

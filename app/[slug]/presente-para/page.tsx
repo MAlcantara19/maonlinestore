@@ -8,7 +8,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import LayoutDaLoja from "@/components/LayoutDaLoja";
-import { carregarLoja } from "@/lib/paginaLoja";
+import { carregarLoja, paginasDaLoja } from "@/lib/paginaLoja";
+import { notFound } from "next/navigation";
 import { PUBLICOS } from "@/lib/presentePara";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -22,10 +23,12 @@ async function Conteudo({ params }: Props) {
   await connection();
   const { slug } = await params;
   const { loja, menu, cor } = await carregarLoja(slug);
+  const pg = (await paginasDaLoja(loja.id)).presentePara;
+  if (!pg.ativo) notFound();
   return (
     <LayoutDaLoja loja={loja} menu={menu}>
-      <h1 className="mt-2 text-3xl font-extrabold" style={{ color: cor }}>🎁 Presente para quem?</h1>
-      <p className="mt-1 opacity-70">Escolha para quem é o presente e veja as ideias da {loja.nome}.</p>
+      <h1 className="mt-2 text-3xl font-extrabold" style={{ color: cor }}>{pg.titulo}</h1>
+      {pg.texto && <p className="mt-1 opacity-70">{pg.texto}</p>}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {PUBLICOS.map((p) => (
           <Link key={p.id} href={`/${slug}/presente-para/${p.id}`} className="rounded-3xl border-2 p-4 transition-transform hover:-translate-y-0.5" style={{ borderColor: `${cor}33`, background: `${cor}08` }}>

@@ -51,10 +51,10 @@ async function Conteudo({ params }: Props) {
       <RegistrarVisita slug={slug} />
       <CarregarFontes fontes={["divertida"]} />
       <section className="relative mt-2 overflow-hidden rounded-3xl p-6 text-white shadow-lg sm:p-8" style={{ background: `linear-gradient(135deg, ${cor}, #ff9fc4 140%)` }}>
-        <div aria-hidden className="pointer-events-none absolute -right-2 -top-3 flex select-none gap-1 text-5xl opacity-30 sm:text-7xl">🐾💖⭐</div>
+        <div aria-hidden className="pointer-events-none absolute -right-2 -top-3 flex select-none gap-1 text-5xl opacity-30 sm:text-7xl">⌨️✨💜</div>
         <p className="text-xs font-bold uppercase tracking-[0.3em] opacity-85">{m?.marca || loja.nome}</p>
         <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl" style={{ fontFamily: "'Baloo 2', 'Comic Sans MS', sans-serif" }}>{m?.titulo ?? "Monte seu clicker"}</h1>
-        <p className="mt-1 max-w-xl opacity-95">{m?.subtitulo ?? "Escolha a peça, os acessórios e as cores. O valor aparece na hora!"}</p>
+        <p className="mt-1 max-w-xl opacity-95">{m?.subtitulo ?? "Escolha quantas teclas, as cores e o que vai em cada uma. O valor aparece na hora!"}</p>
       </section>
       <div className="mt-4 pb-20 lg:pb-0">
         {m && m.ativo && m.bases.some((b) => b.ativa)

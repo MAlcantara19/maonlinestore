@@ -9,8 +9,8 @@ import { supabaseNavegador } from "@/lib/supabase-navegador";
 import { formatarPreco } from "@/lib/formato";
 import { linkWhatsApp } from "@/lib/whatsapp";
 
-export default function PainelIndicacao({ slug, nome, cor, indicadoPct, ganhoPct, cashbackPct, premioAntigo }: {
-  slug: string; nome: string; cor: string; indicadoPct: number | null; ganhoPct: number; cashbackPct: number; premioAntigo: number | null;
+export default function PainelIndicacao({ slug, nome, cor, indicadoPct, ganhoPct, cashbackPct, premioAntigo, titulo, texto: fraseExtra }: {
+  slug: string; nome: string; cor: string; indicadoPct: number | null; ganhoPct: number; cashbackPct: number; premioAntigo: number | null; titulo?: string; texto?: string;
 }) {
   const [fone, setFone] = useState("");
   const [qr, setQr] = useState<string | null>(null);
@@ -45,7 +45,8 @@ export default function PainelIndicacao({ slug, nome, cor, indicadoPct, ganhoPct
   return (
     <div className="py-4 text-stone-900">
       <section className="rounded-3xl p-6 text-white shadow-lg" style={{ background: `linear-gradient(135deg, ${cor}, #ec4899)` }}>
-        <h1 className="text-3xl font-extrabold">🤝 Indique e ganhe</h1>
+        <h1 className="text-3xl font-extrabold">{titulo || "🤝 Indique e ganhe"}</h1>
+        {fraseExtra && <p className="mt-1 max-w-xl font-semibold opacity-95">{fraseExtra}</p>}
         <p className="mt-1 max-w-xl opacity-95">Mande seu link para os amigos. {indicadoPct ? <>Eles ganham <b>{indicadoPct}% off</b> na primeira compra</> : "Eles conhecem a loja"}{ganhoPct > 0 ? <> e você ganha <b>{ganhoPct}% de cashback</b> de cada compra deles!</> : premioAntigo ? <> e você ganha <b>{premioAntigo}% de desconto</b> na próxima compra!</> : "."}</p>
       </section>
 

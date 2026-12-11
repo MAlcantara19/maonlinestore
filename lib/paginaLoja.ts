@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { buscarMenuDaLoja } from "@/lib/menu";
 import type { Loja } from "@/lib/tipos";
+import { lerPaginas, type Paginas } from "@/lib/paginas";
 
 export const COLUNAS_LOJA_BASICA = "id, slug, nome, descricao, cor, logo_url, logo_ajuste, logo_zoom, logo_fundo, whatsapp, aviso_pedido, cor_secundaria, cor_fundo, fonte, instagram, fundo_tipo, fundo_url, fundo_opacidade, fundo_animacao, fundo_cor, logo_borda_cor, logo_borda, banner_url, banner_escurecer, razao_social, documento, endereco, email_contato, fretes, frete_cep, cep_origem, desconto_pix, boas_vindas_pct, fidelidade_a_cada, fidelidade_premio_pct, aniversario_pct, indicacao_pct, slides, presente";
 
@@ -29,3 +30,9 @@ export const CLUBE_PADRAO: Clube = {
   descricao: "Todo mês você escolhe 1 lançamento do mês e recebe em casa (ou retira), com preço de assinante.",
   beneficios: ["1 peça dos lançamentos do mês à sua escolha", "10% de desconto em qualquer compra da loja", "Acesso antes de todo mundo às novidades", "Cancele quando quiser, sem multa"],
 };
+
+// 📄 Personalização das páginas (att 40). Sem a coluna (SQL não rodado): volta o padrão.
+export async function paginasDaLoja(lojaId: string): Promise<Paginas> {
+  const { data, error } = await supabase.from("lojas").select("paginas").eq("id", lojaId).maybeSingle();
+  return lerPaginas(error ? null : (data as { paginas?: unknown } | null)?.paginas);
+}

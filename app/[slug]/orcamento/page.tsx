@@ -8,7 +8,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import LayoutDaLoja from "@/components/LayoutDaLoja";
 import FormOrcamento from "@/components/FormOrcamento";
-import { carregarLoja } from "@/lib/paginaLoja";
+import { carregarLoja, paginasDaLoja } from "@/lib/paginaLoja";
+import { notFound } from "next/navigation";
 
 type Props = { params: Promise<{ slug: string }> };
 export const metadata: Metadata = { title: "📸 Orçamento por foto ou arquivo 3D", description: "Mande a foto do que você quer (ou o arquivo STL) e receba o orçamento pelo WhatsApp." };
@@ -21,9 +22,11 @@ async function Conteudo({ params }: Props) {
   await connection();
   const { slug } = await params;
   const { loja, menu, cor } = await carregarLoja(slug);
+  const pg = (await paginasDaLoja(loja.id)).orcamento;
+  if (!pg.ativo) notFound();
   return (
     <LayoutDaLoja loja={loja} menu={menu}>
-      <FormOrcamento lojaId={loja.id} slug={slug} nomeLoja={loja.nome} whatsapp={loja.whatsapp ?? ""} cor={cor} />
+      <FormOrcamento lojaId={loja.id} slug={slug} nomeLoja={loja.nome} whatsapp={loja.whatsapp ?? ""} cor={cor} titulo={pg.titulo} texto={pg.texto} />
     </LayoutDaLoja>
   );
 }
